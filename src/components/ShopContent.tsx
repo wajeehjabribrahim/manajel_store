@@ -31,6 +31,20 @@ const normalizeCategoryValue = (
     .replace(/[\s_]+/g, "-");
 };
 
+// Readable, URL-safe slug derived from the category's English name
+// (e.g. "Palestinian breakfast" -> "palestinian-breakfast",
+// "Care & Heritage" -> "care-heritage"). Used in the ?category= URL
+// instead of the opaque database id. Falls back to the id if the name
+// has no usable ASCII characters.
+const categorySlug = (category: Category) => {
+  const base = normalizeId(category.name)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  return base || normalizeId(category.id);
+};
+
 const getGridColumns = (width: number) => {
   if (width >= 1280) return 5;
   if (width >= 1024) return 4;
@@ -126,7 +140,8 @@ const matchesCategory = (
   if (
     raw === categoryId ||
     raw === categoryName ||
-    raw === categoryNameAr
+    raw === categoryNameAr ||
+    raw === categorySlug(category)
   ) {
     return true;
   }
@@ -637,9 +652,17 @@ export default function ShopContent() {
         window.location.href
       );
 
+      const selected = categories.find(
+        (category) =>
+          normalizeId(category.id) ===
+          normalizedCategoryId
+      );
+
       url.searchParams.set(
         "category",
-        normalizedCategoryId
+        selected
+          ? categorySlug(selected)
+          : normalizedCategoryId
       );
 
       window.history.pushState(

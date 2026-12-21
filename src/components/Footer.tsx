@@ -23,12 +23,12 @@ const hasAnyMatch = (category: Category, candidates: string[]) => {
 
 export default function Footer() {
   const { t } = useLanguage();
+  // Readable slugs for the ?category= links. The shop resolves these by the
+  // category's English name, so the URLs stay human-readable (e.g.
+  // /shop?category=palestinian-breakfast) instead of exposing a database id.
   const [categoryParams, setCategoryParams] = useState({
     oliveOil: "olive-oil",
-    // Palestinian breakfast category id — used as the fallback so the footer
-    // link works on first paint before /api/categories resolves. The effect
-    // below still re-resolves it by name in case the id ever changes.
-    breakfast: "cmlzq5p0y00017a8ceow712al",
+    breakfast: "palestinian-breakfast",
     freekeh: "freekeh",
   });
   const [email, setEmail] = useState("");
@@ -89,9 +89,17 @@ export default function Footer() {
           ])
         );
 
+        const toSlug = (cat?: Category) => {
+          if (!cat?.name) return "";
+          return cat.name
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, "");
+        };
+
         setCategoryParams((prev) => ({
-          oliveOil: oliveOilCategory?.id || prev.oliveOil,
-          breakfast: breakfastCategory?.id || prev.breakfast,
+          oliveOil: toSlug(oliveOilCategory) || prev.oliveOil,
+          breakfast: toSlug(breakfastCategory) || prev.breakfast,
           freekeh: prev.freekeh,
         }));
       } catch {
