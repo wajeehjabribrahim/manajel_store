@@ -4,6 +4,7 @@ import { PRODUCTS, Product, CATEGORIES } from "@/constants/products";
 import ProductCard from "@/components/ProductCard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { localizedPath } from "@/lib/i18n";
 import { useSession } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import { showToast } from "@/components/Toast";
@@ -28,6 +29,20 @@ const normalizeCategoryValue = (
   return normalizeId(value)
     .toLowerCase()
     .replace(/[\s_]+/g, "-");
+};
+
+// Readable, URL-safe slug derived from the category's English name
+// (e.g. "Palestinian breakfast" -> "palestinian-breakfast",
+// "Care & Heritage" -> "care-heritage"). Used in the ?category= URL
+// instead of the opaque database id. Falls back to the id if the name
+// has no usable ASCII characters.
+const categorySlug = (category: Category) => {
+  const base = normalizeId(category.name)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  return base || normalizeId(category.id);
 };
 
 const getGridColumns = (width: number) => {
@@ -125,7 +140,8 @@ const matchesCategory = (
   if (
     raw === categoryId ||
     raw === categoryName ||
-    raw === categoryNameAr
+    raw === categoryNameAr ||
+    raw === categorySlug(category)
   ) {
     return true;
   }
@@ -636,9 +652,17 @@ export default function ShopContent() {
         window.location.href
       );
 
+      const selected = categories.find(
+        (category) =>
+          normalizeId(category.id) ===
+          normalizedCategoryId
+      );
+
       url.searchParams.set(
         "category",
-        normalizedCategoryId
+        selected
+          ? categorySlug(selected)
+          : normalizedCategoryId
       );
 
       window.history.pushState(
@@ -1189,7 +1213,7 @@ export default function ShopContent() {
                         type="button"
                         onClick={() => {
                           window.location.href =
-                            `/store/admin/products/${product.id}/edit`;
+                            localizedPath(`/admin/products/${product.id}/edit`, language);
                         }}
                         className="rounded-lg border border-[#C9A66B]/60 bg-white/95 p-2 text-[#121416] shadow-md backdrop-blur hover:bg-[#F3EEE3]"
                         title="تعديل المنتج"

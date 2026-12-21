@@ -31,12 +31,15 @@ const nextConfig = {
   },
   async rewrites() {
     return {
-      // Serve the standalone cinematic landing page (public/landing/) at the root URL.
+      // Serve the standalone cinematic landing page (public/landing/) at each
+      // locale root, and the static catalog under each locale. The landing JS
+      // reads the locale from the URL path and renders that language, so each
+      // URL is a distinct indexable page.
       beforeFiles: [
-        {
-          source: "/",
-          destination: "/landing/index.html",
-        },
+        { source: "/ar", destination: "/landing/index.html" },
+        { source: "/en", destination: "/landing/index.html" },
+        { source: "/ar/catalog", destination: "/catalog/index.html" },
+        { source: "/en/catalog", destination: "/catalog/index.html" },
       ],
       afterFiles: [],
       fallback: [],
@@ -44,19 +47,8 @@ const nextConfig = {
   },
   async redirects() {
     return [
-      // Legacy store URLs (pre-merge) now live under /store.
-      {
-        source:
-          "/:seg(shop|cart|login|register|account|orders|about|contact|faq|shipping-policy|return-policy|privacy-policy|admin|products)",
-        destination: "/store/:seg",
-        permanent: true,
-      },
-      {
-        source:
-          "/:seg(shop|cart|login|register|account|orders|about|contact|faq|shipping-policy|return-policy|privacy-policy|admin|products)/:path*",
-        destination: "/store/:seg/:path*",
-        permanent: true,
-      },
+      // Canonicalise the apex domain to www. Locale prefixing and the legacy
+      // /store -> /ar migration are handled in middleware.ts (it runs first).
       {
         source: "/:path*",
         has: [
@@ -110,7 +102,7 @@ const nextConfig = {
       // Private / account pages must never be indexed — keep them out of search
       // results so they can't outrank the homepage or shop pages.
       {
-        source: '/store/:seg(admin|account|cart|login|register|orders)/:path*',
+        source: '/:locale(ar|en)/:seg(admin|account|cart|login|register|orders)/:path*',
         headers: [
           {
             key: 'X-Robots-Tag',
@@ -119,7 +111,7 @@ const nextConfig = {
         ],
       },
       {
-        source: '/store/:seg(admin|account|cart|login|register|orders)',
+        source: '/:locale(ar|en)/:seg(admin|account|cart|login|register|orders)',
         headers: [
           {
             key: 'X-Robots-Tag',
@@ -128,7 +120,7 @@ const nextConfig = {
         ],
       },
       {
-        source: '/store/shop',
+        source: '/:locale(ar|en)/shop',
         headers: [
           {
             key: 'Cache-Control',
@@ -168,7 +160,7 @@ const nextConfig = {
         ],
       },
       {
-        source: '/store/shop/:path*',
+        source: '/:locale(ar|en)/shop/:path*',
         headers: [
           {
             key: 'Cache-Control',
@@ -177,7 +169,7 @@ const nextConfig = {
         ],
       },
       {
-        source: '/store/products/:path*',
+        source: '/:locale(ar|en)/products/:path*',
         headers: [
           {
             key: 'Cache-Control',
@@ -228,8 +220,9 @@ const nextConfig = {
         ],
       },
       // Placed after the catch-all so these override its CSP for the landing page only.
+      // The landing is served at each locale root (/ar, /en) via rewrite.
       {
-        source: '/',
+        source: '/:locale(ar|en)',
         headers: [
           {
             key: 'Content-Security-Policy',

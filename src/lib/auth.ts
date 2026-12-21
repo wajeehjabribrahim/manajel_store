@@ -50,7 +50,7 @@ export const authOptions: NextAuthOptions = {
   // or stale-role JWT stays usable.
   session: { strategy: "jwt", maxAge: 7 * 24 * 60 * 60 },
   pages: {
-    signIn: "/store/login",
+    signIn: "/login",
   },
   providers: [
     CredentialsProvider({

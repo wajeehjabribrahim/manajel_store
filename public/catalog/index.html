@@ -5,6 +5,11 @@
 <base href="/catalog/">
 <meta name="viewport" content="width=1024">
 <title>MANAJEL — Product Catalog 2026</title>
+<!-- Served at both /ar/catalog and /en/catalog; canonical is set per-locale by JS. -->
+<link id="catalogCanonical" rel="canonical" href="https://www.mnajel.com/ar/catalog">
+<link rel="alternate" hreflang="ar" href="https://www.mnajel.com/ar/catalog">
+<link rel="alternate" hreflang="en" href="https://www.mnajel.com/en/catalog">
+<link rel="alternate" hreflang="x-default" href="https://www.mnajel.com/ar/catalog">
 
 <style>
 
@@ -443,7 +448,13 @@ const staticTranslations = {
   }
 };
 
-let lang="en";
+// The locale comes from the URL: this catalog is served at /ar/catalog and
+// /en/catalog, so each language is a distinct indexable page.
+let lang=(location.pathname.split("/")[1]||"").toLowerCase()==="en"?"en":"ar";
+function persistLocale(l){
+  try{localStorage.setItem("manajel-language",l);localStorage.setItem("manajel-lang",l);}catch(e){}
+  try{document.cookie="manajel-locale="+l+"; path=/; max-age=31536000; samesite=lax";}catch(e){}
+}
 function update(){
  document.getElementById("mainHtml").dir=lang==="ar"?"rtl":"ltr";document.getElementById("mainHtml").lang=lang;
  document.body.className=lang==="en"?"english":"";
@@ -452,8 +463,17 @@ function update(){
  document.querySelectorAll("[data-key]").forEach(e=>{let k=e.dataset.key;if(d[k]!==undefined)e.textContent=d[k];else if(s[k]!==undefined)e.textContent=s[k]});
  document.getElementById("langBtn").textContent=lang==="ar"?"English":"عربي";
  document.getElementById("printBtn").textContent=lang==="ar"?"تحميل PDF/طباعة":"Print / Save as PDF";
+ var canon=document.getElementById("catalogCanonical");
+ if(canon) canon.setAttribute("href","https://www.mnajel.com/"+lang+"/catalog");
 }
-function toggleLanguage(){lang=lang==="ar"?"en":"ar";update()}
+// The button navigates to the other locale's catalog URL (so the indexed
+// version changes) rather than toggling the text in place.
+function toggleLanguage(){
+  var next=lang==="ar"?"en":"ar";
+  persistLocale(next);
+  location.pathname="/"+next+"/catalog";
+}
+persistLocale(lang);
 update();
 </script>
 </body>

@@ -38,10 +38,11 @@ export interface Product {
   reviews: number;
 }
 
-// Canonical in-store path for a product: prefers the readable slug, falls back
-// to the id so links keep working before a product is backfilled.
+// Canonical in-store path for a product (WITHOUT a locale prefix): prefers the
+// readable slug, falls back to the id so links keep working before a product is
+// backfilled. Wrap in LocaleLink or localizedPath() to add the /ar|/en prefix.
 export function productPath(product: { slug?: string | null; id: string }): string {
-  return `/store/products/${product.slug || product.id}`;
+  return `/products/${product.slug || product.id}`;
 }
 
 // All products

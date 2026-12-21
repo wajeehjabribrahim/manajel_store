@@ -72,6 +72,9 @@ export function resolveInitialLanguage(): SiteLanguage {
   return getStoredLanguage() ?? getBrowserLanguage();
 }
 
+/** Cookie the middleware reads to send bare/returning URLs to the right locale. */
+export const LOCALE_COOKIE = "manajel-locale";
+
 export function storeLanguage(lang: SiteLanguage): void {
   try {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
@@ -79,5 +82,11 @@ export function storeLanguage(lang: SiteLanguage): void {
     localStorage.setItem(LEGACY_LANGUAGE_STORAGE_KEY, lang);
   } catch {
     // ignore
+  }
+  try {
+    // Readable by the server middleware (localStorage is not). One year, site-wide.
+    document.cookie = `${LOCALE_COOKIE}=${lang}; path=/; max-age=31536000; samesite=lax`;
+  } catch {
+    // ignore (non-browser environment)
   }
 }

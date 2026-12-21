@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/LocaleLink";
 import { COLORS, CONTACT_INFO } from "@/constants/store";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useEffect, useState } from "react";
@@ -23,12 +23,12 @@ const hasAnyMatch = (category: Category, candidates: string[]) => {
 
 export default function Footer() {
   const { t } = useLanguage();
+  // Readable slugs for the ?category= links. The shop resolves these by the
+  // category's English name, so the URLs stay human-readable (e.g.
+  // /shop?category=palestinian-breakfast) instead of exposing a database id.
   const [categoryParams, setCategoryParams] = useState({
     oliveOil: "olive-oil",
-    // Palestinian breakfast category id — used as the fallback so the footer
-    // link works on first paint before /api/categories resolves. The effect
-    // below still re-resolves it by name in case the id ever changes.
-    breakfast: "cmlzq5p0y00017a8ceow712al",
+    breakfast: "palestinian-breakfast",
     freekeh: "freekeh",
   });
   const [email, setEmail] = useState("");
@@ -89,9 +89,17 @@ export default function Footer() {
           ])
         );
 
+        const toSlug = (cat?: Category) => {
+          if (!cat?.name) return "";
+          return cat.name
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, "");
+        };
+
         setCategoryParams((prev) => ({
-          oliveOil: oliveOilCategory?.id || prev.oliveOil,
-          breakfast: breakfastCategory?.id || prev.breakfast,
+          oliveOil: toSlug(oliveOilCategory) || prev.oliveOil,
+          breakfast: toSlug(breakfastCategory) || prev.breakfast,
           freekeh: prev.freekeh,
         }));
       } catch {
@@ -132,17 +140,17 @@ export default function Footer() {
             <h4 className="font-semibold mb-4 text-[#C9A66B]">{(t as any).footer.shopTitle}</h4>
             <ul className="space-y-2 text-black/80">
               <li>
-                <Link href="/store/shop" className="hover:text-black transition-colors">
+                <Link href="/shop" className="hover:text-black transition-colors">
                   {(t as any).footer.allProducts}
                 </Link>
               </li>
               <li>
-                <Link href={`/store/shop?category=${encodeURIComponent(categoryParams.oliveOil)}`} className="hover:text-black transition-colors">
+                <Link href={`/shop?category=${encodeURIComponent(categoryParams.oliveOil)}`} className="hover:text-black transition-colors">
                   {(t as any).footer.oliveOil}
                 </Link>
               </li>
               <li>
-                <Link href={`/store/shop?category=${encodeURIComponent(categoryParams.breakfast)}`} className="hover:text-black transition-colors">
+                <Link href={`/shop?category=${encodeURIComponent(categoryParams.breakfast)}`} className="hover:text-black transition-colors">
                   {(t as any).footer.breakfast}
                 </Link>
               </li>
@@ -154,17 +162,17 @@ export default function Footer() {
             <h4 className="font-semibold mb-4 text-[#C9A66B]">{(t as any).footer.infoTitle}</h4>
             <ul className="space-y-2 text-black/80">
               <li>
-                <Link href="/store/about" className="hover:text-black transition-colors">
+                <Link href="/about" className="hover:text-black transition-colors">
                   {(t as any).footer.aboutUs}
                 </Link>
               </li>
               <li>
-                <Link href="/store/contact" className="hover:text-black transition-colors">
+                <Link href="/contact" className="hover:text-black transition-colors">
                   {(t as any).footer.contact}
                 </Link>
               </li>
               <li>
-                <Link href="/store/faq" className="hover:text-black transition-colors">
+                <Link href="/faq" className="hover:text-black transition-colors">
                   {(t as any).footer.faq}
                 </Link>
               </li>
@@ -176,17 +184,17 @@ export default function Footer() {
             <h4 className="font-semibold mb-4 text-[#C9A66B]">{(t as any).footer.policiesTitle}</h4>
             <ul className="space-y-2 text-black/80">
               <li>
-                <Link href="/store/shipping-policy" className="hover:text-black transition-colors">
+                <Link href="/shipping-policy" className="hover:text-black transition-colors">
                   {(t as any).footer.shippingPolicy}
                 </Link>
               </li>
               <li>
-                <Link href="/store/return-policy" className="hover:text-black transition-colors">
+                <Link href="/return-policy" className="hover:text-black transition-colors">
                   {(t as any).footer.returnPolicy}
                 </Link>
               </li>
               <li>
-                <Link href="/store/privacy-policy" className="hover:text-black transition-colors">
+                <Link href="/privacy-policy" className="hover:text-black transition-colors">
                   {(t as any).footer.privacyPolicy}
                 </Link>
               </li>

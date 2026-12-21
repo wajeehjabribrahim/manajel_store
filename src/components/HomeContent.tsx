@@ -3,7 +3,7 @@
 import SignupPrompt from "@/components/SignupPrompt";
 import { COLORS, STORE_DESCRIPTION } from "@/constants/store";
 import { PRODUCTS, Product, productPath } from "@/constants/products";
-import Link from "next/link";
+import Link from "@/components/LocaleLink";
 import Image from "next/image";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useEffect, useRef, useState } from "react";
@@ -339,7 +339,7 @@ export default function HomeContent() {
           </p>
 
           {/* <Link
-            href="/store/shop"
+            href="/shop"
             className={`mt-1 ${CTA_PILL} ${
               language === "ar" ? "tracking-normal text-xs md:text-sm" : "tracking-[0.18em]"
             }`}
@@ -534,7 +534,7 @@ export default function HomeContent() {
             section rather than introducing the heritage story below it. */}
         <div className="text-center mt-12">
           <Link
-            href={isAdmin ? "/store/admin" : "/store/shop"}
+            href={isAdmin ? "/admin" : "/shop"}
             className={`${CTA_PILL} ${
               language === "ar" ? "tracking-normal text-xs md:text-sm" : "tracking-[0.18em]"
             }`}
@@ -650,7 +650,7 @@ export default function HomeContent() {
 
               <div className="mt-6">
                 <Link
-                  href="/store/about"
+                  href="/about"
                   className="inline-flex items-center rounded-lg border border-[#C9A66B]/60 bg-[#C9A66B]/10 px-4 py-2 text-sm font-semibold text-[#C9A66B] transition-colors duration-150 hover:duration-300 hover:bg-[#C9A66B]/20"
                 >
                   {language === "ar" ? "اكتشف المزيد" : "Read More"}
@@ -717,7 +717,7 @@ export default function HomeContent() {
                             {item.authorName || (language === "ar" ? "زبون" : "Customer")}
                           </p>
                           <Link
-                            href={`/store/products/${item.productId}`}
+                            href={`/products/${item.productId}`}
                             className="text-xs sm:text-sm text-black/60 tajawal-regular hover:text-[#96691A]"
                           >
                             {item.productName}
