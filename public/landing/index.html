@@ -15,7 +15,11 @@
 <title>مناجل | زيت زيتون فلسطيني بكر ممتاز — MANAJEL Olive Oil</title>
 <meta name="description" content="مناجل — زيت زيتون فلسطيني بكر ممتاز، معصور على البارد من قطافٍ واحد في فلسطين. Premium Palestinian extra virgin olive oil, cold-extracted." />
 <meta name="keywords" content="مناجل, مناجل زيت, زيت زيتون, زيت زيتون فلسطيني, زيت زيتون بكر ممتاز, معصور على البارد, Manajel, Mnajel, Palestinian olive oil, extra virgin olive oil" />
-<link rel="canonical" href="https://www.mnajel.com/" />
+<!-- Canonical is set per-locale by JS (this file is served at both /ar and /en). -->
+<link id="canonicalLink" rel="canonical" href="https://www.mnajel.com/ar" />
+<link rel="alternate" hreflang="ar" href="https://www.mnajel.com/ar" />
+<link rel="alternate" hreflang="en" href="https://www.mnajel.com/en" />
+<link rel="alternate" hreflang="x-default" href="https://www.mnajel.com/ar" />
 <link rel="icon" href="/landing/assets/logo.png" type="image/png" />
 <link rel="apple-touch-icon" href="/landing/assets/logo.png" />
 
@@ -716,9 +720,16 @@
   // load that can take a second or more. Mark the button as busy so the tap is
   // visibly acknowledged instead of the page appearing frozen.
   (function initStoreNav(){
+    // Keep href="/store" in the markup (so the text-translation selectors and
+    // the no-JS fallback still work — middleware 301s /store to the store home),
+    // but on click send the visitor to the store home in the CURRENT locale.
     document.querySelectorAll('a[href="/store"]').forEach(function(link){
-      link.addEventListener("click",function(){
+      link.addEventListener("click",function(e){
+        e.preventDefault();
+        var seg=(location.pathname.split("/")[1]||"").toLowerCase();
+        var loc=seg==="en"?"en":"ar";
         if(link.classList.contains("btn")) link.classList.add("is-loading");
+        location.href="/"+loc+"/home";
       });
     });
     // Returning via the back button restores the page from cache with the
@@ -823,36 +834,28 @@
       try{localStorage.setItem("manajel-lang",lang);localStorage.setItem("manajel-language",lang);}catch(e){}
       if(hasGSAP) ScrollTrigger.refresh();
     }
-    btn.addEventListener("click",()=>applyLang(document.documentElement.lang==="ar"?"en":"ar"));
+    // The locale is decided by the URL — this page is served at /ar and /en, so
+    // each language has its own indexable URL. The button navigates to the other
+    // locale (so the indexed version changes) rather than toggling in place.
+    function urlLocale(){
+      var seg=(location.pathname.split("/")[1]||"").toLowerCase();
+      return seg==="en"?"en":"ar";
+    }
+    function persistLocale(lang){
+      try{localStorage.setItem("manajel-language",lang);localStorage.setItem("manajel-lang",lang);}catch(e){}
+      try{document.cookie="manajel-locale="+lang+"; path=/; max-age=31536000; samesite=lax";}catch(e){}
+    }
+    btn.addEventListener("click",function(){
+      var next=urlLocale()==="ar"?"en":"ar";
+      persistLocale(next);
+      location.pathname="/"+next;
+    });
 
-    // Mirrors src/lib/languagePreference.ts — this page is standalone HTML and
-    // cannot import it. An explicit choice wins; otherwise the phone/browser
-    // language decides, so an Arabic visitor arriving from Google search does
-    // not land on an English page. Crawlers read the served HTML, so indexing
-    // is unaffected.
-    function storedLang(){
-      try{
-        var v=localStorage.getItem("manajel-language");
-        if(v==="ar"||v==="en") return v;
-        var legacy=localStorage.getItem("manajel-lang");
-        if(legacy==="ar"||legacy==="en"){ try{localStorage.setItem("manajel-language",legacy);}catch(e){} return legacy; }
-      }catch(e){}
-      return null;
-    }
-    function browserLang(){
-      try{
-        var list=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language];
-        for(var i=0;i<list.length;i++){
-          if(typeof list[i]!=="string") continue;
-          var primary=list[i].toLowerCase().split("-")[0];
-          if(primary==="ar") return "ar";
-          if(primary==="en") return "en";
-        }
-      }catch(e){}
-      return "en";
-    }
-    var initial=storedLang()||browserLang();
-    if(initial==="ar") applyLang("ar");
+    var current=urlLocale();
+    persistLocale(current);
+    applyLang(current);
+    var canon=document.getElementById("canonicalLink");
+    if(canon) canon.setAttribute("href","https://www.mnajel.com/"+current);
   })();
 
   if(hasGSAP){window.addEventListener("load",()=>ScrollTrigger.refresh());if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>ScrollTrigger.refresh());}

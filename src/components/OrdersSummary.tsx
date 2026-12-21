@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLocaleRouter } from "@/hooks/useLocaleRouter";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { COLORS } from "@/constants/store";
 
@@ -22,7 +23,7 @@ interface OrdersStats {
 
 export default function OrdersSummary() {
   const { dir, language } = useLanguage();
-  const router = useRouter();
+  const router = useLocaleRouter();
   const [stats, setStats] = useState<OrdersStats | null>(null);
   const [loading, setLoading] = useState(true);
 

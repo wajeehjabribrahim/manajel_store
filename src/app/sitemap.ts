@@ -1,24 +1,50 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
-
-const SITE = "https://www.mnajel.com";
+import { locales, defaultLocale, localizedPath, SITE_ORIGIN } from "@/lib/i18n";
 
 // Regenerated hourly so new products appear without a redeploy.
 export const revalidate = 3600;
+
+// hreflang alternates for a bare path, shared by both locale entries.
+function languagesFor(barePath: string): Record<string, string> {
+  const languages: Record<string, string> = {};
+  for (const l of locales) {
+    languages[l] = `${SITE_ORIGIN}${localizedPath(barePath, l)}`;
+  }
+  languages["x-default"] = `${SITE_ORIGIN}${localizedPath(barePath, defaultLocale)}`;
+  return languages;
+}
+
+// Emit one sitemap entry per locale for a bare path, each carrying the full
+// hreflang alternate set (Google reads these as <xhtml:link> entries).
+function localizedEntries(
+  barePath: string,
+  opts: { lastModified: Date; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"]; priority: number }
+): MetadataRoute.Sitemap {
+  const languages = languagesFor(barePath);
+  return locales.map((l) => ({
+    url: `${SITE_ORIGIN}${localizedPath(barePath, l)}`,
+    lastModified: opts.lastModified,
+    changeFrequency: opts.changeFrequency,
+    priority: opts.priority,
+    alternates: { languages },
+  }));
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
   const staticPages: MetadataRoute.Sitemap = [
-    { url: `${SITE}/`, lastModified: now, changeFrequency: "monthly", priority: 1.0 },
-    { url: `${SITE}/store`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${SITE}/store/shop`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
-    { url: `${SITE}/store/about`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
-    { url: `${SITE}/store/contact`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${SITE}/store/faq`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${SITE}/store/privacy-policy`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
-    { url: `${SITE}/store/shipping-policy`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
-    { url: `${SITE}/store/return-policy`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
+    ...localizedEntries("/", { lastModified: now, changeFrequency: "monthly", priority: 1.0 }),
+    ...localizedEntries("/home", { lastModified: now, changeFrequency: "weekly", priority: 0.9 }),
+    ...localizedEntries("/shop", { lastModified: now, changeFrequency: "daily", priority: 0.9 }),
+    ...localizedEntries("/catalog", { lastModified: now, changeFrequency: "monthly", priority: 0.7 }),
+    ...localizedEntries("/about", { lastModified: now, changeFrequency: "monthly", priority: 0.7 }),
+    ...localizedEntries("/contact", { lastModified: now, changeFrequency: "monthly", priority: 0.6 }),
+    ...localizedEntries("/faq", { lastModified: now, changeFrequency: "monthly", priority: 0.6 }),
+    ...localizedEntries("/privacy-policy", { lastModified: now, changeFrequency: "yearly", priority: 0.3 }),
+    ...localizedEntries("/shipping-policy", { lastModified: now, changeFrequency: "yearly", priority: 0.3 }),
+    ...localizedEntries("/return-policy", { lastModified: now, changeFrequency: "yearly", priority: 0.3 }),
   ];
 
   try {
@@ -27,15 +53,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       orderBy: { updatedAt: "desc" },
     });
 
-    return [
-      ...staticPages,
-      ...products.map((product) => ({
-        url: `${SITE}/store/products/${product.slug || product.id}`,
+    const productEntries = products.flatMap((product) =>
+      localizedEntries(`/products/${product.slug || product.id}`, {
         lastModified: product.updatedAt,
-        changeFrequency: "weekly" as const,
+        changeFrequency: "weekly",
         priority: 0.8,
-      })),
-    ];
+      })
+    );
+
+    return [...staticPages, ...productEntries];
   } catch (error) {
     // Never let a DB hiccup produce an empty sitemap.
     console.error("[sitemap] failed to load products:", error);

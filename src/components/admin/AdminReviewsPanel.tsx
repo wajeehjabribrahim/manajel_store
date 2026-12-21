@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/LocaleLink";
 import { useCallback, useEffect, useState } from "react";
 
 type Status = "pending" | "approved" | "rejected";
@@ -129,7 +129,7 @@ export default function AdminReviewsPanel() {
                   <p className="truncate font-bold text-gray-900">{r.productName}</p>
                   <p className="text-xs text-gray-500">
                     {r.authorName || "زبون"} · {new Date(r.createdAt).toLocaleDateString("ar-SA-u-nu-latn")} ·{" "}
-                    <Link href={`/store/orders/${r.orderId}`} className="underline hover:text-gray-800">
+                    <Link href={`/orders/${r.orderId}`} className="underline hover:text-gray-800">
                       طلب #{r.orderId.slice(0, 8)}
                     </Link>
                   </p>

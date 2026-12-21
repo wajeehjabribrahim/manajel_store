@@ -4,6 +4,7 @@ import { PRODUCTS, Product, CATEGORIES } from "@/constants/products";
 import ProductCard from "@/components/ProductCard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { localizedPath } from "@/lib/i18n";
 import { useSession } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import { showToast } from "@/components/Toast";
@@ -1189,7 +1190,7 @@ export default function ShopContent() {
                         type="button"
                         onClick={() => {
                           window.location.href =
-                            `/store/admin/products/${product.id}/edit`;
+                            localizedPath(`/admin/products/${product.id}/edit`, language);
                         }}
                         className="rounded-lg border border-[#C9A66B]/60 bg-white/95 p-2 text-[#121416] shadow-md backdrop-blur hover:bg-[#F3EEE3]"
                         title="تعديل المنتج"

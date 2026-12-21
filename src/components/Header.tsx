@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/LocaleLink";
 import Image from "next/image";
 import { COLORS } from "@/constants/store";
 import LanguageSwitcher from "./LanguageSwitcher";
@@ -94,10 +94,10 @@ export default function Header() {
   // duplicate overlay header, which meant two headers to keep in sync.
 
   const navItems = [
-    { name: t("nav.home"), href: "/store" },
-    { name: t("nav.shop"), href: "/store/shop" },
-    { name: t("nav.about"), href: "/store/about" },
-    { name: t("nav.contact"), href: "/store/contact" },
+    { name: t("nav.home"), href: "/home" },
+    { name: t("nav.shop"), href: "/shop" },
+    { name: t("nav.about"), href: "/about" },
+    { name: t("nav.contact"), href: "/contact" },
   ];
 
   return (
@@ -117,7 +117,7 @@ export default function Header() {
           {/* Below 375px (older/small Androids) the brand lockup + controls
               overflow the row, so everything steps down one notch. The company
               name is never truncated — it shrinks instead. */}
-          <Link href="/store" className="flex items-center gap-1.5 min-[375px]:gap-2 lg:gap-3 group">
+          <Link href="/home" className="flex items-center gap-1.5 min-[375px]:gap-2 lg:gap-3 group">
             <div className="w-8 h-8 min-[375px]:w-9 min-[375px]:h-9 lg:w-12 lg:h-12 rounded-xl flex items-center justify-center overflow-hidden border transition-transform duration-300 group-hover:scale-110" style={{ borderColor: `${gold}88`, boxShadow: "0 8px 18px rgba(201,166,107,0.2)" }}>
               <Image
                 src="/images/logo.jpg"
@@ -201,7 +201,7 @@ export default function Header() {
                   }}
                 >
                   <Link
-                    href="/store/cart"
+                    href="/cart"
                     onClick={() => setShowUserMenu(false)}
                     className="block px-4 py-3 transition-colors border-b"
                     style={{
@@ -234,7 +234,7 @@ export default function Header() {
                     </div>
                   </Link>
                   <Link
-                    href="/store/orders"
+                    href="/orders"
                     onClick={() => setShowUserMenu(false)}
                     className="block px-4 py-3 transition-colors"
                     style={{
@@ -269,7 +269,7 @@ export default function Header() {
                 {isAdmin && (
                   <>
                     <Link
-                      href="/store/admin/products"
+                      href="/admin/products"
                       className="transition-opacity"
                       title={t("admin.addProduct") === "admin.addProduct" ? "إضافة منتج" : t("admin.addProduct")}
                     >
@@ -288,7 +288,7 @@ export default function Header() {
                       </svg>
                     </Link>
                     <Link
-                      href="/store/admin/orders"
+                      href="/admin/orders"
                       className="transition-opacity"
                       title={t("admin.orders") === "admin.orders" ? "الطلبات" : t("admin.orders")}
                     >
@@ -310,7 +310,7 @@ export default function Header() {
                 )}
                 
                 <Link
-                  href="/store/account"
+                  href="/account"
                   className="transition-opacity w-10 h-10 flex items-center justify-center"
                   title={t("account.title") === "account.title" ? "الحساب" : t("account.title")}
                 >
@@ -331,13 +331,13 @@ export default function Header() {
             ) : (
               <div className="flex items-center gap-2">
                 <Link
-                  href="/store/login"
+                  href="/login"
                   className="px-3 py-1.5 rounded-md bg-black/5 hover:bg-black/10 transition-colors"
                 >
                   {t("auth.login")}
                 </Link>
                 <Link
-                  href="/store/register"
+                  href="/register"
                   className="px-3 py-1.5 rounded-md border transition-colors"
                   style={{ borderColor: `${gold}88`, color: "#121416" }}
                 >
@@ -351,7 +351,7 @@ export default function Header() {
           <div className="lg:hidden flex items-center gap-1.5 min-[375px]:gap-2 shrink-0">
             <LanguageSwitcher />
             <Link
-              href={isAuthenticated ? "/store/account" : "/store/login"}
+              href={isAuthenticated ? "/account" : "/login"}
               className="transition-opacity w-10 h-10 flex items-center justify-center rounded-full active:bg-black/5"
               title={isAuthenticated ? (t("account.title") === "account.title" ? "الحساب" : t("account.title")) : t("auth.login")}
             >
@@ -412,7 +412,7 @@ export default function Header() {
                   }}
                 >
                   <Link
-                    href="/store/cart"
+                    href="/cart"
                     onClick={() => setShowUserMenu(false)}
                     className="block px-4 py-3 transition-colors border-b"
                     style={{
@@ -445,7 +445,7 @@ export default function Header() {
                     </div>
                   </Link>
                   <Link
-                    href="/store/orders"
+                    href="/orders"
                     onClick={() => setShowUserMenu(false)}
                     className="block px-4 py-3 transition-colors"
                     style={{

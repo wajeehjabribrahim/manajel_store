@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { useLocaleRouter } from "@/hooks/useLocaleRouter";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function SignupPrompt() {
   const { status } = useSession();
   const { language } = useLanguage();
-  const router = useRouter();
+  const router = useLocaleRouter();
 
   const [isOpen, setIsOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
@@ -37,12 +38,12 @@ export default function SignupPrompt() {
 
   const handleRegisterClick = () => {
     setIsOpen(false);
-    router.push("/store/register");
+    router.push("/register");
   };
 
   const handleLoginClick = () => {
     setIsOpen(false);
-    router.push("/store/login");
+    router.push("/login");
   };
 
   const handleClose = () => {

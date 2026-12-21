@@ -3,7 +3,8 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Disallow: /store/admin
+Disallow: /ar/admin
+Disallow: /en/admin
 
 # Private user pages are kept out of search with an X-Robots-Tag: noindex header
 # instead of a Disallow rule here — a crawler has to be allowed to fetch a page
