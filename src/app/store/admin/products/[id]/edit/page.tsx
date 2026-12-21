@@ -1,247 +1,11 @@
 "use client";
 
-
-
-// AdminFeedbackItem component for feedback edit/delete
-interface AdminFeedbackItemProps {
-  item: ManualFeedbackItem;
-  productId: string;
-  onDelete: (id: string) => void;
-  onEdit: (id: string, author: string, note: string, noteEn: string, images: string[], rating: number) => void;
-}
-
-const AdminFeedbackItem: React.FC<AdminFeedbackItemProps> = ({ item, productId, onDelete, onEdit }) => {
-  const [isEditing, setIsEditing] = React.useState(false);
-  const [editAuthor, setEditAuthor] = React.useState(item.author || "");
-  const [editNote, setEditNote] = React.useState(item.note);
-  const [editNoteEn, setEditNoteEn] = React.useState(item.noteEn || "");
-  const [editImages, setEditImages] = React.useState<string[]>(item.images || []);
-  const [editRating, setEditRating] = React.useState(item.rating ?? 5);
-  const [saving, setSaving] = React.useState(false);
-  const [error, setError] = React.useState("");
-
-  React.useEffect(() => {
-    if (!isEditing) return;
-    setEditAuthor(item.author || "");
-    setEditNote(item.note);
-    setEditNoteEn(item.noteEn || "");
-    setEditImages(item.images || []);
-    setEditRating(item.rating ?? 5);
-  }, [isEditing, item.author, item.note, item.noteEn, item.images, item.rating]);
-
-  const handleEditImages = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files || []);
-    if (!files.length) return;
-
-    const invalidFile = files.find((file) => !file.type.startsWith("image/"));
-    if (invalidFile) {
-      setError("يرجى اختيار صور فقط");
-      return;
-    }
-
-    const tooLarge = files.find((file) => file.size > 2 * 1024 * 1024);
-    if (tooLarge) {
-      setError("حجم الصورة يجب أن يكون أقل من 2MB");
-      return;
-    }
-
-    if (editImages.length + files.length > 3) {
-      setError("الحد الأقصى 3 صور للفيدباك");
-      return;
-    }
-
-    try {
-      // Compressed, not raw: a 2 MB photo used to become ~2.7M base64 chars and
-      // the API rejected it (its cap is 1.5M) with only a generic error shown.
-      const encoded = await Promise.all(files.map(compressImageToDataUrl));
-      setEditImages((prev) => [...prev, ...encoded].slice(0, 3));
-      setError("");
-    } catch {
-      setError("فشل قراءة الصور");
-    } finally {
-      event.target.value = "";
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!confirm("هل أنت متأكد من حذف هذا الفيدباك؟")) return;
-    setSaving(true);
-    setError("");
-    try {
-      const res = await fetch(`/api/products/${productId}/feedbacks/${item.id}`, { method: "DELETE" });
-      if (!res.ok) {
-        setError("فشل حذف الفيدباك");
-        setSaving(false);
-        return;
-      }
-      onDelete(item.id);
-    } catch {
-      setError("حدث خطأ أثناء حذف الفيدباك");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleEdit = async () => {
-    if (!editNote.trim() && !editNoteEn.trim()) {
-      setError("لا يمكن أن يكون النص العربي والإنجليزي فارغين معًا");
-      return;
-    }
-    setSaving(true);
-    setError("");
-    try {
-      const res = await fetch(`/api/products/${productId}/feedbacks/${item.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ author: editAuthor.trim(), note: editNote, noteEn: editNoteEn, images: editImages, rating: editRating }),
-      });
-      if (!res.ok) {
-        // Surface the server's reason — a generic message hid exactly why.
-        const data = await res.json().catch(() => ({}));
-        setError(data?.error ? `فشل تعديل الفيدباك: ${data.error}` : "فشل تعديل الفيدباك");
-        setSaving(false);
-        return;
-      }
-      onEdit(item.id, editAuthor.trim() || "Admin", editNote, editNoteEn, editImages, editRating);
-      setIsEditing(false);
-    } catch {
-      setError("حدث خطأ أثناء تعديل الفيدباك");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div className="border rounded-lg p-3 bg-white flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-gray-200 text-gray-600 mr-2">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 19.5a7.5 7.5 0 1115 0v.75A2.25 2.25 0 0117.25 22.5h-10.5A2.25 2.25 0 014.5 20.25v-.75z" />
-          </svg>
-        </span>
-        <span className="font-semibold">{item.author || "Admin"}</span>
-        <span className="text-xs text-gray-500 ml-2">{new Date(item.createdAt).toLocaleDateString("ar-EG")}</span>
-      </div>
-      <div className="flex items-center gap-1 text-amber-500 text-sm">
-        {Array.from({ length: 5 }).map((_, idx) => (
-          <span key={idx}>{idx < (item.rating ?? 5) ? "★" : "☆"}</span>
-        ))}
-      </div>
-      {item.images && item.images.length > 0 && (
-        <div className="flex gap-2 mt-2">
-          {item.images.map((img, idx) => (
-            <img key={idx} src={img} alt="feedback" className="w-16 h-16 object-cover rounded-lg border" />
-          ))}
-        </div>
-      )}
-      {isEditing ? (
-        <>
-          <input
-            type="text"
-            className="w-full border rounded-lg px-2 py-1"
-            value={editAuthor}
-            onChange={e => setEditAuthor(e.target.value)}
-            placeholder="اسم صاحب الفيدباك"
-          />
-          <textarea
-            className="w-full border rounded-lg px-2 py-1"
-            value={editNote}
-            onChange={e => setEditNote(e.target.value)}
-            rows={2}
-            placeholder="نص الفيدباك بالعربي"
-          />
-          <textarea
-            className="w-full border rounded-lg px-2 py-1"
-            value={editNoteEn}
-            onChange={e => setEditNoteEn(e.target.value)}
-            rows={2}
-            placeholder="Feedback text in English (optional)"
-          />
-          <div>
-            <label className="block text-sm font-semibold mb-1">التقييم بالنجوم</label>
-            <select
-              value={editRating}
-              onChange={(e) => setEditRating(Number(e.target.value))}
-              className="w-full border rounded-lg px-2 py-1"
-            >
-              <option value={5}>5 نجوم</option>
-              <option value={4}>4 نجوم</option>
-              <option value={3}>3 نجوم</option>
-              <option value={2}>2 نجوم</option>
-              <option value={1}>1 نجمة</option>
-            </select>
-          </div>
-          <div>
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={handleEditImages}
-              className="w-full border rounded-lg px-2 py-1"
-            />
-            <p className="text-xs text-gray-500 mt-1">حد أقصى 3 صور</p>
-          </div>
-
-          {editImages.length > 0 ? (
-            <div className="flex gap-2 mt-2 flex-wrap">
-              {editImages.map((img, idx) => (
-                <div key={idx} className="relative">
-                  <img src={img} alt="feedback preview" className="w-16 h-16 object-cover rounded-lg border" />
-                  <button
-                    type="button"
-                    onClick={() => setEditImages((prev) => prev.filter((_, i) => i !== idx))}
-                    className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px]"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-            </div>
-          ) : null}
-
-          <div className="flex gap-2 mt-2">
-            <button type="button" className="px-3 py-1 rounded bg-green-600 text-white" disabled={saving} onClick={handleEdit}>
-              حفظ
-            </button>
-            <button type="button" className="px-3 py-1 rounded bg-gray-300" disabled={saving} onClick={() => setIsEditing(false)}>
-              إلغاء
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="whitespace-pre-line text-gray-800">{item.note}</div>
-          {item.noteEn ? (
-            <div className="whitespace-pre-line text-gray-600 text-sm border-t pt-2 mt-2">{item.noteEn}</div>
-          ) : null}
-        </>
-      )}
-      <div className="flex gap-2 mt-2">
-        <button type="button" className="px-3 py-1 rounded bg-blue-600 text-white" disabled={saving} onClick={() => setIsEditing(true)}>
-          تعديل
-        </button>
-        <button type="button" className="px-3 py-1 rounded bg-red-600 text-white" disabled={saving} onClick={handleDelete}>
-          حذف
-        </button>
-      </div>
-      {error && <div className="text-xs text-red-600 mt-1">{error}</div>}
-    </div>
-  );
-};
-import React, { useEffect, useState, type ChangeEvent } from "react";
+import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { CATEGORIES } from "@/constants/products";
 import { COLORS } from "@/constants/store";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { SIZE_KEYS, SizeKey, getFallbackSizeLabel } from "@/lib/productSizes";
-import { compressImageToDataUrl } from "@/lib/compressImage";
-
-interface AdminFeedbackItemProps {
-  item: ManualFeedbackItem;
-  productId: string;
-  onDelete: (id: string) => void;
-  onEdit: (id: string, author: string, note: string, noteEn: string, images: string[], rating: number) => void;
-}
 
 interface Category {
   id: string;
@@ -256,16 +20,6 @@ interface SizeState {
   weight: string;
   price: string;
   salePrice: string;
-}
-
-interface ManualFeedbackItem {
-  id: string;
-  author: string;
-  note: string;
-  noteEn?: string;
-  images: string[];
-  rating?: number;
-  createdAt: string;
 }
 
 const getCategoryTranslationKey = (categoryId: string): string => {
@@ -293,10 +47,15 @@ export default function AdminEditProductPage() {
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState("");
   const [nameEn, setNameEn] = useState("");
+  const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
   const [descriptionEn, setDescriptionEn] = useState("");
   const [ingredients, setIngredients] = useState("");
   const [ingredientsEn, setIngredientsEn] = useState("");
+  const [ownerName, setOwnerName] = useState("");
+  const [ownerNameEn, setOwnerNameEn] = useState("");
+  const [ownerDescription, setOwnerDescription] = useState("");
+  const [ownerDescriptionEn, setOwnerDescriptionEn] = useState("");
   const [categories, setCategories] = useState<Category[]>([]);
   const [category, setCategory] = useState("");
   const [price, setPrice] = useState("");
@@ -315,17 +74,6 @@ export default function AdminEditProductPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [manualFeedback, setManualFeedback] = useState("");
-  const [manualFeedbackEn, setManualFeedbackEn] = useState("");
-  const [manualFeedbackAuthor, setManualFeedbackAuthor] = useState("");
-  const [manualFeedbackRating, setManualFeedbackRating] = useState(5);
-  const [manualFeedbackDate, setManualFeedbackDate] = useState<string>("");
-  const [manualFeedbackImageFiles, setManualFeedbackImageFiles] = useState<File[]>([]);
-  const [manualFeedbackImagePreviews, setManualFeedbackImagePreviews] = useState<string[]>([]);
-  const [manualFeedbackSaving, setManualFeedbackSaving] = useState(false);
-  const [manualFeedbackError, setManualFeedbackError] = useState("");
-  const [manualFeedbackSuccess, setManualFeedbackSuccess] = useState("");
-  const [manualFeedbackItems, setManualFeedbackItems] = useState<ManualFeedbackItem[]>([]);
 
   useEffect(() => {
     const loadCategories = async () => {
@@ -356,10 +104,15 @@ export default function AdminEditProductPage() {
           if (product) {
             setName(product.name || "");
             setNameEn(product.nameEn || "");
+            setSlug(product.slug || "");
             setDescription(product.description || "");
             setDescriptionEn(product.descriptionEn || "");
             setIngredients(product.ingredients || "");
             setIngredientsEn(product.ingredientsEn || "");
+            setOwnerName(product.ownerName || "");
+            setOwnerNameEn(product.ownerNameEn || "");
+            setOwnerDescription(product.ownerDescription || "");
+            setOwnerDescriptionEn(product.ownerDescriptionEn || "");
             setCategory(product.category || CATEGORIES[0]?.id);
             setPrice(String(product.price || ""));
             setExistingImage(product.image || null);
@@ -397,21 +150,9 @@ export default function AdminEditProductPage() {
       }
     };
 
-    const loadManualFeedback = async () => {
-      try {
-        const res = await fetch(`/api/products/${id}/feedbacks`);
-        if (!res.ok) return;
-        const data = await res.json();
-        setManualFeedbackItems(Array.isArray(data?.feedbacks) ? data.feedbacks : []);
-      } catch {
-        // ignore feedback loading error
-      }
-    };
-
     if (id) {
       loadCategories();
       loadProduct();
-      loadManualFeedback();
     }
   }, [id]);
 
@@ -436,95 +177,6 @@ export default function AdminEditProductPage() {
       urls.forEach((url) => URL.revokeObjectURL(url));
     };
   }, [imageFiles]);
-
-  useEffect(() => {
-    if (manualFeedbackImageFiles.length === 0) {
-      setManualFeedbackImagePreviews([]);
-      return;
-    }
-    const urls = manualFeedbackImageFiles.map((file) => URL.createObjectURL(file));
-    setManualFeedbackImagePreviews(urls);
-    return () => {
-      urls.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [manualFeedbackImageFiles]);
-
-  const handleManualFeedbackImages = (event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files || []);
-    if (files.length > 3) {
-      setManualFeedbackError("الحد الأقصى 3 صور للفيدباك");
-      return;
-    }
-    const invalidFile = files.find((file) => !file.type.startsWith("image/"));
-    if (invalidFile) {
-      setManualFeedbackError("يرجى اختيار صور فقط");
-      return;
-    }
-    const tooLarge = files.find((file) => file.size > 2 * 1024 * 1024);
-    if (tooLarge) {
-      setManualFeedbackError("حجم الصورة يجب أن يكون أقل من 2MB");
-      return;
-    }
-    setManualFeedbackError("");
-    setManualFeedbackImageFiles(files);
-  };
-
-  const handleManualFeedbackSubmit = async () => {
-    if (!id || manualFeedbackSaving) return;
-
-    if (!manualFeedback.trim() && !manualFeedbackEn.trim() && manualFeedbackImageFiles.length === 0) {
-      setManualFeedbackError("أدخل نص الفيدباك (عربي أو إنجليزي) أو أضف صورة واحدة على الأقل");
-      return;
-    }
-    if (!manualFeedbackDate) {
-      setManualFeedbackError("يرجى اختيار تاريخ للفيدباك");
-      return;
-    }
-
-    setManualFeedbackSaving(true);
-    setManualFeedbackError("");
-    setManualFeedbackSuccess("");
-
-    try {
-      const encodedImages = manualFeedbackImageFiles.length
-        ? await Promise.all(manualFeedbackImageFiles.map(compressImageToDataUrl))
-        : [];
-
-      const res = await fetch(`/api/products/${id}/feedbacks`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          author: manualFeedbackAuthor.trim(),
-          note: manualFeedback,
-          noteEn: manualFeedbackEn,
-          images: encodedImages,
-          rating: manualFeedbackRating,
-          createdAt: new Date(manualFeedbackDate).toISOString(),
-        }),
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setManualFeedbackError(data?.error || "فشل حفظ الفيدباك");
-        return;
-      }
-
-      if (data?.feedback) {
-        setManualFeedbackItems((prev) => [data.feedback, ...prev]);
-      }
-      setManualFeedbackAuthor("");
-      setManualFeedbackRating(5);
-      setManualFeedback("");
-      setManualFeedbackEn("");
-      setManualFeedbackDate("");
-      setManualFeedbackImageFiles([]);
-      setManualFeedbackSuccess("تم إضافة الفيدباك بنجاح");
-    } catch {
-      setManualFeedbackError("حدث خطأ أثناء إضافة الفيدباك");
-    } finally {
-      setManualFeedbackSaving(false);
-    }
-  };
 
   const buildSizesPayload = () => {
     const payload: Record<string, { label?: string; labelEn?: string; weight: string; price: number; salePrice?: number }> = {};
@@ -628,10 +280,15 @@ export default function AdminEditProductPage() {
       const payload = {
         name: name.trim(),
         nameEn: nameEn.trim() || undefined,
+        slug: slug.trim() || undefined,
         description: description.trim(),
         descriptionEn: descriptionEn.trim() || undefined,
         ingredients: ingredients.trim() || undefined,
         ingredientsEn: ingredientsEn.trim() || undefined,
+        ownerName: ownerName.trim() || undefined,
+        ownerNameEn: ownerNameEn.trim() || undefined,
+        ownerDescription: ownerDescription.trim() || undefined,
+        ownerDescriptionEn: ownerDescriptionEn.trim() || undefined,
         category,
         price: Number(price) || 0,
         image,
@@ -731,6 +388,24 @@ export default function AdminEditProductPage() {
         </div>
 
         <div>
+          <label className="block text-sm font-semibold mb-2">
+            رابط المنتج (slug)
+          </label>
+          <input
+            type="text"
+            value={slug}
+            onChange={(e) => setSlug(e.target.value)}
+            dir="ltr"
+            className="w-full border rounded-lg px-3 py-2 font-mono text-sm"
+            placeholder="zait-zaytoon-falastini"
+          />
+          <p className="mt-1 text-xs text-gray-500">
+            الرابط: /store/products/<span className="font-mono">{slug.trim() || "..."}</span>
+            {" — "}تغييره ينشئ رابطاً جديداً؛ الرابط القديم يبقى شغّالاً.
+          </p>
+        </div>
+
+        <div>
           <label className="block text-sm font-semibold mb-2">التصنيف</label>
           <select
             value={category}
@@ -787,6 +462,52 @@ export default function AdminEditProductPage() {
             className="w-full border rounded-lg px-3 py-2"
             placeholder="e.g: 100% Extra Virgin Olive Oil"
           />
+        </div>
+
+        <div className="rounded-xl border border-[#C9A66B]/40 bg-[#FBF8F2] p-4 space-y-4">
+          <p className="text-sm font-bold text-[#C9A66B]">عن صاحب المنتج (اختياري — يظهر في صفحة المنتج)</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold mb-2">اسم صاحب المنتج</label>
+              <input
+                type="text"
+                value={ownerName}
+                onChange={(e) => setOwnerName(e.target.value)}
+                className="w-full border rounded-lg px-3 py-2"
+                placeholder="مثال: مطعم البيت الدمشقي / معصرة أبو أحمد"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold mb-2">Owner name (English)</label>
+              <input
+                type="text"
+                value={ownerNameEn}
+                onChange={(e) => setOwnerNameEn(e.target.value)}
+                className="w-full border rounded-lg px-3 py-2"
+                placeholder="e.g: Abu Ahmad Press"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-semibold mb-2">نبذة عن صاحب المنتج</label>
+            <textarea
+              value={ownerDescription}
+              onChange={(e) => setOwnerDescription(e.target.value)}
+              rows={3}
+              className="w-full border rounded-lg px-3 py-2"
+              placeholder="نبذة قصيرة عن صاحب المنتج أو الشريك"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold mb-2">Owner description (English)</label>
+            <textarea
+              value={ownerDescriptionEn}
+              onChange={(e) => setOwnerDescriptionEn(e.target.value)}
+              rows={3}
+              className="w-full border rounded-lg px-3 py-2"
+              placeholder="A short note about the producer or partner"
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1079,122 +800,6 @@ export default function AdminEditProductPage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-          <h3 style={{ color: COLORS.primary }} className="font-bold text-lg mb-3">
-            فيدباك يدوي (يظهر أسفل المنتج)
-          </h3>
-
-          {manualFeedbackError ? (
-            <div className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{manualFeedbackError}</div>
-          ) : null}
-          {manualFeedbackSuccess ? (
-            <div className="mb-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{manualFeedbackSuccess}</div>
-          ) : null}
-
-
-          <input
-            type="text"
-            value={manualFeedbackAuthor}
-            onChange={(e) => setManualFeedbackAuthor(e.target.value)}
-            className="w-full border rounded-lg px-3 py-2 mb-3"
-            placeholder="اسم صاحب الفيدباك (اختياري)"
-          />
-          <textarea
-            value={manualFeedback}
-            onChange={(e) => setManualFeedback(e.target.value)}
-            rows={3}
-            className="w-full border rounded-lg px-3 py-2 mb-3"
-            placeholder="اكتب تقييم/فيديو باك لطيف للمنتج..."
-          />
-          <textarea
-            value={manualFeedbackEn}
-            onChange={(e) => setManualFeedbackEn(e.target.value)}
-            rows={3}
-            className="w-full border rounded-lg px-3 py-2 mb-3"
-            placeholder="Write feedback translation in English (optional)..."
-          />
-          <div className="mb-3">
-            <label className="block text-sm font-semibold mb-1">التقييم بالنجوم</label>
-            <select
-              value={manualFeedbackRating}
-              onChange={(e) => setManualFeedbackRating(Number(e.target.value))}
-              className="w-full border rounded-lg px-3 py-2"
-            >
-              <option value={5}>5 نجوم</option>
-              <option value={4}>4 نجوم</option>
-              <option value={3}>3 نجوم</option>
-              <option value={2}>2 نجوم</option>
-              <option value={1}>1 نجمة</option>
-            </select>
-          </div>
-          <div className="mb-3">
-            <label className="block text-sm font-semibold mb-1">تاريخ الفيدباك</label>
-            <input
-              type="date"
-              value={manualFeedbackDate}
-              onChange={e => setManualFeedbackDate(e.target.value)}
-              className="w-full border rounded-lg px-3 py-2"
-            />
-          </div>
-
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={handleManualFeedbackImages}
-            className="w-full border rounded-lg px-3 py-2"
-          />
-          <p className="mt-1 text-xs text-gray-500">حد أقصى 3 صور (كل صورة أقل من 2MB)</p>
-
-          {manualFeedbackImagePreviews.length > 0 ? (
-            <div className="mt-3 grid grid-cols-2 md:grid-cols-3 gap-3">
-              {manualFeedbackImagePreviews.map((preview, idx) => (
-                <div key={idx} className="relative">
-                  <img src={preview} alt={`manual feedback ${idx + 1}`} className="h-24 w-full rounded-lg border object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => setManualFeedbackImageFiles((prev) => prev.filter((_, i) => i !== idx))}
-                    className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-            </div>
-          ) : null}
-
-          <div className="mt-4">
-            <button
-              type="button"
-              onClick={handleManualFeedbackSubmit}
-              disabled={manualFeedbackSaving}
-              className="px-5 py-2 rounded-lg text-white font-semibold disabled:opacity-50"
-              style={{ backgroundColor: COLORS.primary }}
-            >
-              {manualFeedbackSaving ? "جاري الإضافة..." : "إضافة فيدباك"}
-            </button>
-          </div>
-
-
-
-
-
-          {manualFeedbackItems.length > 0 ? (
-            <div className="mt-5 space-y-3">
-              <p className="text-sm font-semibold text-gray-700">الفيدباك المضافة ({manualFeedbackItems.length})</p>
-              {manualFeedbackItems.slice(0, 5).map((item) => (
-                <AdminFeedbackItem
-                  key={item.id}
-                  item={item}
-                  productId={id as string}
-                  onDelete={id => setManualFeedbackItems(prev => prev.filter(fb => fb.id !== id))}
-                  onEdit={(id, author, note, noteEn, images, rating) => setManualFeedbackItems(prev => prev.map(fb => fb.id === id ? { ...fb, author, note, noteEn, images, rating } : fb))}
-                />
-              ))}
-            </div>
-          ) : null}
-
-        </div>
         <div className="flex flex-col md:flex-row gap-4">
           <label className="flex items-center gap-2">
             <input

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import ImageGallery from "@/components/ImageGallery";
-import { PRODUCTS, Product } from "@/constants/products";
+import { PRODUCTS, Product, productPath } from "@/constants/products";
 import { COLORS, CURRENCY_SYMBOL } from "@/constants/store";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { translations } from "@/constants/translations";
@@ -18,13 +18,12 @@ interface PageProps {
   };
 }
 
-interface ProductManualFeedback {
+interface ProductReview {
   id: string;
-  author: string;
-  note: string;
-  noteEn?: string;
-  images: string[];
-  rating?: number;
+  authorName: string;
+  rating: number;
+  comment: string | null;
+  images?: string[];
   createdAt: string;
 }
 
@@ -43,8 +42,11 @@ export default function ProductPage({ params }: PageProps) {
   const [notifyWhatsapp, setNotifyWhatsapp] = useState("");
   const [isNotifying, setIsNotifying] = useState(false);
   const [notifyMessage, setNotifyMessage] = useState<string | null>(null);
-  const [manualFeedbacks, setManualFeedbacks] = useState<ProductManualFeedback[]>([]);
-  const [selectedFeedbackImage, setSelectedFeedbackImage] = useState<string | null>(null);
+  // Approved reviews from verified purchases, and the average/count over all
+  // of them. The stars at the top only appear once count > 0.
+  const [reviews, setReviews] = useState<ProductReview[]>([]);
+  const [reviewSummary, setReviewSummary] = useState<{ average: number; count: number }>({ average: 0, count: 0 });
+  const [selectedReviewImage, setSelectedReviewImage] = useState<string | null>(null);
   const [showAddedToCartPrompt, setShowAddedToCartPrompt] = useState(false);
   const [similarProducts, setSimilarProducts] = useState<Product[]>([]);
 
@@ -114,34 +116,22 @@ export default function ProductPage({ params }: PageProps) {
   }, [product?.id, product?.category, language]);
 
   useEffect(() => {
-    const loadManualFeedbacks = async () => {
+    const loadReviews = async () => {
       try {
-        const res = await fetch(`/api/products/${params.id}/feedbacks`);
-        if (!res.ok) {
-          setManualFeedbacks([]);
-          return;
-        }
-
+        const res = await fetch(`/api/products/${params.id}/reviews`);
+        if (!res.ok) return;
         const data = await res.json();
-        setManualFeedbacks(Array.isArray(data?.feedbacks) ? data.feedbacks : []);
+        setReviews(Array.isArray(data?.reviews) ? data.reviews : []);
+        if (data?.summary && typeof data.summary.count === "number") {
+          setReviewSummary({ average: Number(data.summary.average) || 0, count: data.summary.count });
+        }
       } catch {
-        setManualFeedbacks([]);
+        // No reviews shown is the safe fallback.
       }
     };
 
-    loadManualFeedbacks();
+    loadReviews();
   }, [params.id]);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setSelectedFeedbackImage(null);
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
 
   useEffect(() => {
     if (!product) {
@@ -291,7 +281,7 @@ export default function ProductPage({ params }: PageProps) {
   const handleShareProduct = async () => {
     if (!product || typeof window === "undefined") return;
 
-    const shareUrl = `${window.location.origin}/products/${product.id}`;
+    const shareUrl = `${window.location.origin}${productPath(product)}`;
     const shareTitle = name;
     const shareText = description.length > 120
       ? `${description.slice(0, 120)}...`
@@ -525,26 +515,27 @@ export default function ProductPage({ params }: PageProps) {
               )}
             </div>
 
-            {/* Rating */}
-            <div className="mb-4 flex items-center gap-2">
-              {product && (() => {
-                let hash = 0;
-                for (let i = 0; i < product.id.length; i++) hash = (hash * 31 + product.id.charCodeAt(i)) >>> 0;
-                const rating = 4.5 + ((hash % 5) / 10);
-                return (
-                  <>
-                    <div className="flex text-[#C9A66B]">
-                      {[1,2,3,4,5].map((star) => {
-                        if (rating >= star) return <span key={star}>★</span>;
-                        if (rating >= star - 0.5) return <span key={star} className="relative inline-block"><span className="absolute inset-0 overflow-hidden w-1/2">★</span>☆</span>;
-                        return <span key={star} className="text-gray-300">★</span>;
-                      })}
-                    </div>
-                    <span className="text-sm text-black/65">{rating.toFixed(1)}</span>
-                  </>
-                );
-              })()}
-            </div>
+            {/* Rating — the average of approved reviews from verified
+                purchases. No reviews, no stars: this used to show a number
+                derived from the product id, which no customer ever gave. */}
+            {reviewSummary.count > 0 ? (
+              <a href="#reviews" className="mb-4 flex w-fit items-center gap-2">
+                <div className="flex text-[#C9A66B]" aria-hidden="true">
+                  {[1, 2, 3, 4, 5].map((star) => {
+                    const r = reviewSummary.average;
+                    if (r >= star) return <span key={star}>★</span>;
+                    if (r >= star - 0.5) return <span key={star} className="relative inline-block"><span className="absolute inset-0 overflow-hidden w-1/2">★</span>☆</span>;
+                    return <span key={star} className="text-gray-300">★</span>;
+                  })}
+                </div>
+                <span className="text-sm text-black/65">
+                  {reviewSummary.average.toFixed(1)}{" "}
+                  ({language === "ar"
+                    ? `${reviewSummary.count} ${reviewSummary.count === 1 ? "تقييم" : "تقييمات"}`
+                    : `${reviewSummary.count} ${reviewSummary.count === 1 ? "review" : "reviews"}`})
+                </span>
+              </a>
+            ) : null}
 
             {/* Description */}
             <p className="mb-6 text-sm md:text-base text-black/80 tajawal-regular">{description}</p>
@@ -555,6 +546,24 @@ export default function ProductPage({ params }: PageProps) {
                   {language === "ar" ? "المكونات" : "Ingredients"}
                 </h3>
                 <p className="text-sm leading-7 text-black/85 whitespace-pre-wrap">{ingredients}</p>
+              </div>
+            ) : null}
+
+            {/* About the producer / partner — shown only when the admin filled
+                it in. Already language-resolved by the API. */}
+            {(product.ownerName || product.ownerDescription) ? (
+              <div className="mb-6 rounded-xl border border-[#C9A66B]/40 bg-[#FBF8F2] p-4">
+                <h3 className="mb-2 text-lg font-bold text-[#C9A66B]">
+                  {language === "ar" ? "عن صاحب المنتج" : "About the producer"}
+                </h3>
+                {product.ownerName ? (
+                  <p className="mb-1 text-sm font-semibold text-[#121416]">{product.ownerName}</p>
+                ) : null}
+                {product.ownerDescription ? (
+                  <p className="text-sm leading-7 text-black/85 whitespace-pre-wrap" dir="auto">
+                    {product.ownerDescription}
+                  </p>
+                ) : null}
               </div>
             ) : null}
 
@@ -812,58 +821,61 @@ export default function ProductPage({ params }: PageProps) {
           </div>
         </div>
 
-        {manualFeedbacks.length > 0 ? (
-          <div className="mt-12">
+        {reviews.length > 0 ? (
+          <div id="reviews" className="mt-12 scroll-mt-24">
             <h3 className="mb-4 text-xl font-bold uppercase tracking-[0.2em] text-[#C9A66B]">
-              {language === "ar" ? "تجارب وآراء العملاء" : "Customer Feedbacks"}
+              {language === "ar" ? "تقييمات العملاء" : "Customer Reviews"}
             </h3>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {manualFeedbacks.slice(0, 6).map((feedback) => (
+              {reviews.slice(0, 6).map((review) => (
                 <div
-                  key={feedback.id}
-                  // White card matching the FAQ/shop cards. It used to be a dark
-                  // translucent panel left over from a dark theme, which clashed
-                  // with the cream page and put black text on a dark background.
+                  key={review.id}
                   className="rounded-xl border border-black/10 bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.05)] transition-colors duration-200 hover:border-[#C9A66B]/60"
                 >
-                  <div className="mb-2 flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center h-7 w-7 rounded-full bg-black/10 text-black/80">
-                      👤
-                    </span>
-                    <span className="text-xs font-semibold uppercase tracking-[0.12em] text-black/70">
-                      {feedback.author || (language === "ar" ? "مستخدم" : "User")}
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center justify-center h-7 w-7 rounded-full bg-black/10 text-black/80">
+                        👤
+                      </span>
+                      <span className="text-xs font-semibold uppercase tracking-[0.12em] text-black/70">
+                        {review.authorName || (language === "ar" ? "زبون" : "Customer")}
+                      </span>
+                    </div>
+                    {/* True for every review here: only the buyer of a
+                        delivered order can submit one. */}
+                    <span className="text-[10px] font-semibold text-[#96691A]">
+                      {language === "ar" ? "✓ مشتري مؤكد" : "✓ Verified purchase"}
                     </span>
                   </div>
 
-                  {/* Brand gold rather than #FFD700: pure yellow washes out on
-                      the now-white card, and this matches the section heading. */}
-                  <div className="mb-2 flex items-center gap-0.5 text-sm" style={{ color: "#C9A66B" }} aria-label={`${feedback.rating ?? 5} star rating`}>
+                  <div className="mb-2 flex items-center gap-0.5 text-sm" style={{ color: "#C9A66B" }} aria-label={`${review.rating} star rating`}>
                     {Array.from({ length: 5 }).map((_, idx) => (
-                      <span key={idx}>{idx < (feedback.rating ?? 5) ? "★" : "☆"}</span>
+                      <span key={idx}>{idx < review.rating ? "★" : "☆"}</span>
                     ))}
                   </div>
 
-                  {(feedback.note || feedback.noteEn) ? (
-                    <p className="text-sm leading-7 text-black/85 whitespace-pre-wrap">
-                      {language === "en"
-                        ? (feedback.noteEn?.trim() || feedback.note)
-                        : feedback.note}
+                  {/* The customer's own words, untranslated. */}
+                  {review.comment ? (
+                    <p className="text-sm leading-7 text-black/85 whitespace-pre-wrap" dir="auto">
+                      {review.comment}
                     </p>
                   ) : null}
 
-                  {feedback.images?.length ? (
+                  {/* Customer photos from this review — click to enlarge. */}
+                  {review.images && review.images.length > 0 ? (
                     <div className="mt-3 grid grid-cols-3 gap-2">
-                      {feedback.images.slice(0, 3).map((img, idx) => (
+                      {review.images.slice(0, 3).map((img, idx) => (
                         <button
-                          key={`${feedback.id}-${idx}`}
+                          key={`${review.id}-img-${idx}`}
                           type="button"
-                          onClick={() => setSelectedFeedbackImage(img)}
+                          onClick={() => setSelectedReviewImage(img)}
                           className="overflow-hidden rounded-md border border-black/10"
                         >
                           <img
                             src={img}
-                            alt={`feedback-${idx + 1}`}
+                            alt={language === "ar" ? "صورة من تقييم عميل" : "Customer review photo"}
+                            loading="lazy"
                             className="h-16 w-full object-cover transition-transform duration-200 hover:scale-105"
                           />
                         </button>
@@ -872,7 +884,7 @@ export default function ProductPage({ params }: PageProps) {
                   ) : null}
 
                   <p className="mt-3 text-[11px] text-black/50">
-                    {formatFeedbackDate(feedback.createdAt)}
+                    {formatFeedbackDate(review.createdAt)}
                   </p>
                 </div>
               ))}
@@ -894,7 +906,7 @@ export default function ProductPage({ params }: PageProps) {
                 return (
                   <Link
                     key={p.id}
-                    href={`/store/products/${p.id}`}
+                    href={productPath(p)}
                     className="group rounded-xl border border-black/10 bg-[#FFFFFF] p-2 text-center transition-shadow hover:shadow-md"
                   >
                     <div className="relative mx-auto aspect-square w-full overflow-hidden rounded-lg">
@@ -943,24 +955,22 @@ export default function ProductPage({ params }: PageProps) {
         </div>
       </div>
 
-      {selectedFeedbackImage ? (
+      {selectedReviewImage ? (
         <div
           className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-4"
-          onClick={() => setSelectedFeedbackImage(null)}
+          onClick={() => setSelectedReviewImage(null)}
         >
           <button
             type="button"
-            onClick={() => setSelectedFeedbackImage(null)}
+            onClick={() => setSelectedReviewImage(null)}
             aria-label={language === "ar" ? "إغلاق" : "Close"}
-            // Light on purpose: this sits on a near-black overlay, where the
-            // previous near-black text was invisible.
             className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full border border-white/40 bg-black/60 text-lg leading-none text-[#FBF8F2] shadow-lg transition-colors hover:border-[#C9A66B] hover:text-[#C9A66B]"
           >
             ✕
           </button>
           <img
-            src={selectedFeedbackImage}
-            alt="feedback-full"
+            src={selectedReviewImage}
+            alt={language === "ar" ? "صورة من تقييم عميل" : "Customer review photo"}
             className="max-h-[90vh] max-w-[95vw] rounded-lg object-contain"
             onClick={(event) => event.stopPropagation()}
           />

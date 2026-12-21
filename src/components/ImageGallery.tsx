@@ -6,6 +6,8 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation } from "swiper/modules";
 import type { Swiper as SwiperType } from "swiper";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { optimizeImage } from "@/lib/optimizeImage";
+import { isCloudinary, cloudinaryPlainLoader } from "@/lib/cloudinaryLoader";
 import "swiper/css";
 import "swiper/css/navigation";
 
@@ -91,6 +93,10 @@ export default function ImageGallery({ images, alt }: ImageGalleryProps) {
               <div className="w-full h-full relative">
                 <Image
                   src={image}
+                  // Cloudinary images are delivered straight from its CDN,
+                  // sized to the request — the raw URL used to go through the
+                  // Next optimizer, which first downloaded the full original.
+                  loader={isCloudinary(image) ? cloudinaryPlainLoader : undefined}
                   alt={`${alt} ${index + 1}`}
                   fill
                   className="object-cover object-center select-none bg-[#FFFFFF]"
@@ -125,7 +131,9 @@ export default function ImageGallery({ images, alt }: ImageGalleryProps) {
               style={{ cursor: "pointer" }}
             >
               <img
-                src={image}
+                // A thumbnail is ~80px, so request a small square render — this
+                // used to load the full-size original for every thumbnail.
+                src={optimizeImage(image, 160, "1:1")}
                 alt={`${alt} ${index + 1}`}
                 className="w-full h-full object-cover rounded select-none"
                 draggable={false}

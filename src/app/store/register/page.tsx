@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
+import { PASSWORD_RULES } from "@/lib/passwordPolicy";
 
 export default function RegisterPage() {
   const { t, dir } = useLanguage();
@@ -59,19 +60,18 @@ export default function RegisterPage() {
     setLoading(false);
   };
 
-  // Password rules and client-side validation
-  const passwordRules = [
-    {
-      key: "minLength",
-      test: (p: string) => p.length >= 6,
-      message: "كلمة المرور يجب أن تكون 6 أحرف على الأقل",
-    },
-    {
-      key: "digit",
-      test: (p: string) => /\d/.test(p),
-      message: "يجب أن تحتوي كلمة المرور على رقم واحد على الأقل",
-    },
-  ];
+  // Password rules and client-side validation. The rule set itself lives in
+  // lib/passwordPolicy so the register API enforces exactly the same policy.
+  const ruleMessages: Record<string, string> = {
+    minLength: t("auth.passwordMinLength"),
+    letter: t("auth.passwordNeedsLetter"),
+    digit: t("auth.passwordNeedsDigit"),
+  };
+  const passwordRules = PASSWORD_RULES.map((r) => ({
+    key: r.key,
+    test: r.test,
+    message: ruleMessages[r.key],
+  }));
 
   const unmetRules = passwordRules.filter((r) => !r.test(password));
 

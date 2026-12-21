@@ -8,13 +8,15 @@ const normalizePhone = (phone: string) => phone.replace(/\D/g, "");
 export default function FAQ() {
   const { t, dir, language } = useLanguage();
 
+  // The wholesale answers (q4, q6) also point to the printable wholesale
+  // catalogue (a static page under /catalog) where bulk details live.
   const faqs = [
     { question: t.faq.q1, answer: t.faq.a1 },
     { question: t.faq.q2, answer: t.faq.a2 },
     { question: t.faq.q3, answer: t.faq.a3 },
-    { question: t.faq.q4, answer: t.faq.a4 },
+    { question: t.faq.q4, answer: t.faq.a4, wholesale: true },
     { question: t.faq.q5, answer: t.faq.a5 },
-    { question: t.faq.q6, answer: t.faq.a6 },
+    { question: t.faq.q6, answer: t.faq.a6, wholesale: true },
     { question: t.faq.q7, answer: t.faq.a7 },
     { question: t.faq.q8, answer: t.faq.a8 },
     { question: t.faq.q9, answer: t.faq.a9 },
@@ -79,6 +81,17 @@ export default function FAQ() {
               </summary>
               <div className={`faq-answer pb-5 px-4 sm:px-6 ${dir === 'rtl' ? 'text-right' : 'text-left'}`}>
                 <p className="border-t border-black/10 pt-4 text-sm sm:text-base text-black/75 leading-7">{faq.answer}</p>
+                {faq.wholesale ? (
+                  <a
+                    href="/catalog/index.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="gold-button mt-3 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold"
+                  >
+                    <span aria-hidden="true">📘</span>
+                    {t.faq.wholesaleCatalog}
+                  </a>
+                ) : null}
               </div>
             </details>
           ))}

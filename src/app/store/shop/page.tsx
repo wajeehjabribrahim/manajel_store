@@ -24,7 +24,7 @@ export const revalidate = 3600;
 async function getCatalogueJsonLd() {
   try {
     const products = await prisma.product.findMany({
-      select: { id: true, name: true, price: true, inStock: true },
+      select: { id: true, slug: true, name: true, price: true, inStock: true },
       orderBy: { displayOrder: "asc" },
     });
 
@@ -40,13 +40,13 @@ async function getCatalogueJsonLd() {
         "@type": "ListItem",
         position: index + 1,
         name: product.name,
-        url: `${SITE}/store/products/${product.id}`,
+        url: `${SITE}/store/products/${product.slug || product.id}`,
         ...(STORE_LAUNCHED
           ? {
               item: {
                 "@type": "Product",
                 name: product.name,
-                url: `${SITE}/store/products/${product.id}`,
+                url: `${SITE}/store/products/${product.slug || product.id}`,
                 offers: {
                   "@type": "Offer",
                   priceCurrency: "ILS",

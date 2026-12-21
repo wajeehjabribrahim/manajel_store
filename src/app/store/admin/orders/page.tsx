@@ -285,10 +285,10 @@ export default function AdminOrdersPage() {
                       </p>
                     )}
                     <p>
-                      <strong>المدينة:</strong> {order.shippingCity}
+                      <strong>المدينة:</strong> {order.shippingCity || <span className="text-red-600">غير مقروء — اتصل بالزبون</span>}
                     </p>
                     <p>
-                      <strong>العنوان:</strong> {order.shippingAddress}
+                      <strong>العنوان:</strong> {order.shippingAddress || <span className="text-red-600">غير مقروء — اتصل بالزبون</span>}
                     </p>
                     {order.shippingNotes && (
                       <p>

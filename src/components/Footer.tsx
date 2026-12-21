@@ -25,7 +25,10 @@ export default function Footer() {
   const { t } = useLanguage();
   const [categoryParams, setCategoryParams] = useState({
     oliveOil: "olive-oil",
-    zatar: "zatar",
+    // Palestinian breakfast category id — used as the fallback so the footer
+    // link works on first paint before /api/categories resolves. The effect
+    // below still re-resolves it by name in case the id ever changes.
+    breakfast: "cmlzq5p0y00017a8ceow712al",
     freekeh: "freekeh",
   });
   const [email, setEmail] = useState("");
@@ -74,28 +77,22 @@ export default function Footer() {
         }
 
         const oliveOilCategory = data.find((cat) =>
-          hasAnyMatch(cat, ["olive-oil", "olive oil", "زيت الزيتون"]) 
+          hasAnyMatch(cat, ["olive-oil", "olive oil", "زيت الزيتون"])
         );
-        const baladiCategory = data.find((cat) =>
+        const breakfastCategory = data.find((cat) =>
           hasAnyMatch(cat, [
-            "منتجات بلدية",
-            "منتجات-بلدية",
-            "baladi",
-            "balady",
-            "traditional products",
+            "palestinian-breakfast",
+            "palestinian breakfast",
+            "breakfast",
+            "الفطور الفلسطيني",
+            "الفطور",
           ])
-        );
-        const zatarCategory = data.find((cat) =>
-          hasAnyMatch(cat, ["zatar", "zaatar", "زعتر", "زعتر بلدي"]) 
-        );
-        const freekehCategory = data.find((cat) =>
-          hasAnyMatch(cat, ["freekeh", "فريكة", "الفريكة"]) 
         );
 
         setCategoryParams((prev) => ({
           oliveOil: oliveOilCategory?.id || prev.oliveOil,
-          zatar: baladiCategory?.id || zatarCategory?.id || prev.zatar,
-          freekeh: baladiCategory?.id || prev.freekeh,
+          breakfast: breakfastCategory?.id || prev.breakfast,
+          freekeh: prev.freekeh,
         }));
       } catch {
         // keep fallback links
@@ -145,8 +142,8 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href={`/store/shop?category=${encodeURIComponent(categoryParams.zatar)}`} className="hover:text-black transition-colors">
-                  {(t as any).footer.zatar}
+                <Link href={`/store/shop?category=${encodeURIComponent(categoryParams.breakfast)}`} className="hover:text-black transition-colors">
+                  {(t as any).footer.breakfast}
                 </Link>
               </li>
             </ul>

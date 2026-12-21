@@ -6,6 +6,32 @@ import { PRODUCTS, Product } from "@/constants/products";
 import { requireAdminAccess } from "@/lib/adminAuth";
 import { invalidImageUrlReason } from "@/lib/imageHosts";
 import { ProductSizes, SIZE_KEYS } from "@/lib/productSizes";
+import { slugify } from "@/lib/slug";
+
+// Resolve the slug to store for a product being created/updated. An admin can
+// type one explicitly; otherwise it is derived from the name. Uniqueness is
+// enforced by appending -2, -3, ... against the slugs already in the table
+// (excluding this product's own id on update).
+async function resolveUniqueSlug(
+  desired: string,
+  fallbackName: string,
+  selfId?: string
+): Promise<string> {
+  let root = slugify(desired) || slugify(fallbackName);
+  if (!root) root = "product";
+  const taken = await prisma.product.findMany({
+    where: {
+      slug: { startsWith: root },
+      ...(selfId ? { NOT: { id: selfId } } : {}),
+    },
+    select: { slug: true },
+  });
+  const set = new Set(taken.map((p) => p.slug).filter(Boolean) as string[]);
+  if (!set.has(root)) return root;
+  let n = 2;
+  while (set.has(`${root}-${n}`)) n += 1;
+  return `${root}-${n}`;
+}
 
 const toNumber = (value: unknown) => {
   const num = Number(value);
@@ -88,6 +114,7 @@ const mapDbProduct = (db: any, language?: string): Product => {
 
   return {
     id: String(db.id),
+    slug: db.slug ? String(db.slug) : undefined,
     name,
     nameEn: db.nameEn ? String(db.nameEn) : undefined,
     category: db.category as Product["category"],
@@ -95,6 +122,21 @@ const mapDbProduct = (db: any, language?: string): Product => {
     descriptionEn: db.descriptionEn ? String(db.descriptionEn) : undefined,
     ingredients,
     ingredientsEn: db.ingredientsEn ? String(db.ingredientsEn) : undefined,
+    // Resolved for display; raw EN kept so the admin form can edit both.
+    ownerName:
+      language === "en" && db.ownerNameEn
+        ? String(db.ownerNameEn)
+        : db.ownerName
+        ? String(db.ownerName)
+        : undefined,
+    ownerNameEn: db.ownerNameEn ? String(db.ownerNameEn) : undefined,
+    ownerDescription:
+      language === "en" && db.ownerDescriptionEn
+        ? String(db.ownerDescriptionEn)
+        : db.ownerDescription
+        ? String(db.ownerDescription)
+        : undefined,
+    ownerDescriptionEn: db.ownerDescriptionEn ? String(db.ownerDescriptionEn) : undefined,
     price: Number.isFinite(minPrice) && minPrice !== Infinity ? minPrice : price,
     sizes,
     image: db.imageData ? String(db.imageData) : (db.image ? String(db.image) : ""),
@@ -117,12 +159,16 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
     const url = new URL(_?.url || '');
     const language = url.searchParams.get('lang') || 'ar';
 
-    const staticProduct = PRODUCTS.find((p) => p.id === id);
+    const staticProduct = PRODUCTS.find((p) => p.id === id || p.slug === id);
     if (staticProduct) {
       return NextResponse.json({ product: staticProduct });
     }
 
-    const dbProduct = await prisma.product.findUnique({ where: { id } });
+    // The URL segment can be the readable slug or the legacy id (so old links
+    // and shared URLs keep resolving). Try slug first, then fall back to id.
+    const dbProduct =
+      (await prisma.product.findUnique({ where: { slug: id } })) ||
+      (await prisma.product.findUnique({ where: { id } }));
     if (!dbProduct) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
@@ -178,11 +224,16 @@ export async function PUT(
 
     const body = await req.json();
     const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const slugInput = typeof body?.slug === "string" ? body.slug.trim() : "";
     const nameEn = typeof body?.nameEn === "string" ? body.nameEn.trim() : null;
     const description = typeof body?.description === "string" ? body.description.trim() : "";
     const descriptionEn = typeof body?.descriptionEn === "string" ? body.descriptionEn.trim() : null;
     const ingredients = typeof body?.ingredients === "string" ? body.ingredients.trim() : null;
     const ingredientsEn = typeof body?.ingredientsEn === "string" ? body.ingredientsEn.trim() : null;
+    const ownerName = typeof body?.ownerName === "string" ? body.ownerName.trim() : null;
+    const ownerNameEn = typeof body?.ownerNameEn === "string" ? body.ownerNameEn.trim() : null;
+    const ownerDescription = typeof body?.ownerDescription === "string" ? body.ownerDescription.trim() : null;
+    const ownerDescriptionEn = typeof body?.ownerDescriptionEn === "string" ? body.ownerDescriptionEn.trim() : null;
     const category = typeof body?.category === "string" ? body.category.trim() : "";
     const image = typeof body?.image === "string" ? body.image.trim() : "";
     const imageData = typeof body?.imageData === "string" ? body.imageData.trim() : "";
@@ -222,15 +273,37 @@ export async function PUT(
       return NextResponse.json({ error: "Invalid price" }, { status: 400 });
     }
 
+    // Slug policy: only (re)compute when the admin typed one, or when the
+    // product has no slug yet. We never silently change an existing slug on a
+    // routine edit — that would break links already shared and indexed.
+    const existing = await prisma.product.findUnique({
+      where: { id },
+      select: { slug: true },
+    });
+    // Prefer the English name when deriving a slug (clean real-word URLs);
+    // Arabic-only names fall back to transliteration inside resolveUniqueSlug.
+    const slugBaseName = (nameEn && nameEn !== "" ? nameEn : name) || name;
+    let slug = existing?.slug ?? undefined;
+    if (slugInput) {
+      slug = await resolveUniqueSlug(slugInput, slugBaseName, id);
+    } else if (!slug) {
+      slug = await resolveUniqueSlug("", slugBaseName, id);
+    }
+
     const updated = await prisma.product.update({
       where: { id },
       data: {
+        slug: slug || null,
         name,
         nameEn: nameEn !== null && nameEn !== "" ? nameEn : null,
         description,
         descriptionEn: descriptionEn !== null && descriptionEn !== "" ? descriptionEn : null,
         ingredients: ingredients !== null && ingredients !== "" ? ingredients : null,
         ingredientsEn: ingredientsEn !== null && ingredientsEn !== "" ? ingredientsEn : null,
+        ownerName: ownerName || null,
+        ownerNameEn: ownerNameEn || null,
+        ownerDescription: ownerDescription || null,
+        ownerDescriptionEn: ownerDescriptionEn || null,
         category,
         image: image || null,
         imageData: imageData || null,

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { encryptData } from "@/lib/encryption";
 import { checkDbRateLimit, getRequestIp, RATE_LIMITS } from "@/lib/rateLimit";
 import { reportError } from "@/lib/reportError";
+import { isPasswordValid } from "@/lib/passwordPolicy";
 
 export async function POST(req: Request) {
   try {
@@ -36,7 +37,9 @@ export async function POST(req: Request) {
     if (!address) missing.push("address");
     if (!email) missing.push("email");
     if (!password) missing.push("password");
-    if (password && password.length < 6) missing.push("password_too_short");
+    // Enforce the shared policy server-side — the client checks are only a hint
+    // and can be bypassed by calling this endpoint directly.
+    if (password && !isPasswordValid(password)) missing.push("password_too_weak");
 
     if (missing.length > 0) {
       return NextResponse.json(

@@ -23,14 +23,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const products = await prisma.product.findMany({
-      select: { id: true, updatedAt: true },
+      select: { id: true, slug: true, updatedAt: true },
       orderBy: { updatedAt: "desc" },
     });
 
     return [
       ...staticPages,
       ...products.map((product) => ({
-        url: `${SITE}/store/products/${product.id}`,
+        url: `${SITE}/store/products/${product.slug || product.id}`,
         lastModified: product.updatedAt,
         changeFrequency: "weekly" as const,
         priority: 0.8,

@@ -9,6 +9,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { getProductSizeWeight } from "@/lib/productSizes";
 import { showToast } from "@/components/Toast";
 import { compressImageToDataUrl } from "@/lib/compressImage";
+import ProductRatingsInput, { ratingsPayload, type RatingDraft } from "@/components/ProductRatingsInput";
 
 interface OrderItem {
   id: string;
@@ -28,8 +29,8 @@ interface Order {
   currency: string;
   shippingName: string;
   shippingPhone: string;
-  shippingCity: string;
-  shippingAddress: string;
+  shippingCity: string | null;
+  shippingAddress: string | null;
   shippingNotes: string | null;
   email: string | null;
   createdAt: string;
@@ -55,6 +56,7 @@ export default function OrderDetailsPage() {
   const [showFeedbackForm, setShowFeedbackForm] = useState(false);
   const [feedbackNote, setFeedbackNote] = useState("");
   const [feedbackImages, setFeedbackImages] = useState<string[]>([]);
+  const [ratingDraft, setRatingDraft] = useState<RatingDraft>({});
   const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
   const [feedbackError, setFeedbackError] = useState("");
   const [feedbackSuccess, setFeedbackSuccess] = useState("");
@@ -259,8 +261,9 @@ export default function OrderDetailsPage() {
   const handleSubmitFeedback = async () => {
     if (!order || feedbackSubmitting) return;
 
-    if (!feedbackNote.trim() && feedbackImages.length === 0) {
-      setFeedbackError(language === "ar" ? "أدخل ملاحظة أو أضف صورة واحدة على الأقل" : "Please add a note or at least one image");
+    const ratings = ratingsPayload(ratingDraft);
+    if (!feedbackNote.trim() && feedbackImages.length === 0 && ratings.length === 0) {
+      setFeedbackError(language === "ar" ? "قيّم منتجاً أو اكتب ملاحظة أو أضف صورة" : "Rate a product, add a note, or add an image");
       return;
     }
 
@@ -279,6 +282,7 @@ export default function OrderDetailsPage() {
         body: JSON.stringify({
           note: feedbackNote,
           images: feedbackImages,
+          ratings,
         }),
       });
 
@@ -297,7 +301,16 @@ export default function OrderDetailsPage() {
         images: feedbackImages,
         createdAt,
       });
-      setFeedbackSuccess(language === "ar" ? "شكراً! تم إرسال تقييمك بنجاح" : "Thanks! Your feedback has been submitted");
+      setFeedbackSuccess(
+        ratings.length > 0
+          ? language === "ar"
+            ? "شكراً! وصل تقييمك، وبيظهر على صفحة المنتج بعد المراجعة"
+            : "Thanks! Your review is in and will appear on the product page once reviewed"
+          : language === "ar"
+          ? "شكراً! تم إرسال ملاحظاتك بنجاح"
+          : "Thanks! Your feedback has been submitted"
+      );
+      setRatingDraft({});
       setShowFeedbackForm(false);
       setFeedbackNote("");
       setFeedbackImages([]);
@@ -428,11 +441,11 @@ export default function OrderDetailsPage() {
                 </div>
                 <div>
                   <span className="text-black/70">{t("cart.city")}:</span>
-                  <p className="font-semibold text-[#121416]">{order.shippingCity}</p>
+                  <p className="font-semibold text-[#121416]">{order.shippingCity || (language === "ar" ? "غير متوفر — تواصل معنا لتأكيد العنوان" : "Unavailable — contact us to confirm")}</p>
                 </div>
                 <div>
                   <span className="text-black/70">{t("cart.address")}:</span>
-                  <p className="font-semibold text-[#121416]">{order.shippingAddress}</p>
+                  <p className="font-semibold text-[#121416]">{order.shippingAddress || (language === "ar" ? "غير متوفر — تواصل معنا لتأكيد العنوان" : "Unavailable — contact us to confirm")}</p>
                 </div>
                 {order.shippingNotes && (
                   <div>
@@ -548,13 +561,21 @@ export default function OrderDetailsPage() {
                   {language === "ar" ? "شاركنا ملاحظاتك بعد الاستلام" : "Share your feedback after delivery"}
                 </h4>
 
+                <ProductRatingsInput
+                  items={order.items}
+                  value={ratingDraft}
+                  onChange={setRatingDraft}
+                  language={language}
+                />
+
+                {/* Private to the store, unlike the per-product comments above. */}
                 <textarea
                   value={feedbackNote}
                   onChange={(e) => setFeedbackNote(e.target.value)}
-                  rows={4}
+                  rows={3}
                   className="w-full rounded-lg border px-3 py-2 text-sm text-[#121416]"
                   style={{ borderColor: "rgba(0,0,0,0.2)", backgroundColor: "#FFFFFF" }}
-                  placeholder={language === "ar" ? "اكتب تقييمك أو ملاحظاتك..." : "Write your review or notes..."}
+                  placeholder={language === "ar" ? "ملاحظة للمتجر عن الطلب أو التوصيل (ما بتنشر)..." : "A note to the store about the order or delivery (not published)..."}
                 />
 
                 <div className="mt-3">

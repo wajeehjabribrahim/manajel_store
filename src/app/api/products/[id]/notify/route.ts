@@ -1,12 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendStockRequestNotification } from "@/lib/email";
+import { checkDbRateLimit, getRequestIp, RATE_LIMITS } from "@/lib/rateLimit";
 
 export async function POST(
   req: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
+    // Durable per-IP limit: this endpoint both writes to the DB and emails the
+    // admin, so without a cap it can be used to flood either one.
+    const ip = getRequestIp(req);
+    const rate = await checkDbRateLimit(
+      `stockNotify:${ip}`,
+      RATE_LIMITS.stockNotify.limit,
+      RATE_LIMITS.stockNotify.windowMs
+    );
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "طلبات كثيرة، حاول بعد قليل" },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+      );
+    }
+
     const prismaClient = prisma as any;
     const { whatsapp } = await req.json();
     const normalizedWhatsapp = typeof whatsapp === "string" ? whatsapp.trim() : "";

@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 import { sendOrderNotification } from "@/lib/email";
 import { generateGuestOrderToken } from "@/lib/guestOrderToken";
-import { encryptData, decryptData } from "@/lib/encryption";
+import { encryptData, decryptOrNull } from "@/lib/encryption";
 import { checkDbRateLimit, getRequestIp, RATE_LIMITS } from "@/lib/rateLimit";
 import { reportError } from "@/lib/reportError";
 
@@ -177,10 +177,25 @@ export async function POST(req: Request) {
           response = applyCorsHeaders(response, req.headers.get('origin'));
           return response;
         }
+        const profileCity = decryptOrNull(user.city);
+        const profileAddress = decryptOrNull(user.address);
+        if (!profileCity || !profileAddress) {
+          // Saved under a key that no longer exists. Copying the ciphertext
+          // into the order is what produced unreadable shipping details.
+          let response = NextResponse.json(
+            {
+              error: "عنوانك المحفوظ بحاجة لتحديث — عدّل المدينة والعنوان من صفحة حسابي ثم أكمل الطلب",
+              code: "PROFILE_ADDRESS_UNREADABLE",
+            },
+            { status: 400 }
+          );
+          response = applyCorsHeaders(response, req.headers.get('origin'));
+          return response;
+        }
         shippingName = user.name;
         shippingPhone = user.phone;
-        shippingCity = user.city ? decryptData(user.city) : "";
-        shippingAddress = user.address ? decryptData(user.address) : "";
+        shippingCity = profileCity;
+        shippingAddress = profileAddress;
         email = user.email ?? sessionUser.email ?? null;
       }
     }

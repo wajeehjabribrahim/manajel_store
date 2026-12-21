@@ -5,7 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { isAdminUser } from "@/lib/adminAuth";
 import { verifyGuestOrderToken } from "@/lib/guestOrderToken";
 import { sendOrderCancellationNotification } from "@/lib/email";
-import { decryptData } from "@/lib/encryption";
+import { decryptOrNull } from "@/lib/encryption";
 
 export async function POST(
   req: NextRequest,
@@ -97,12 +97,8 @@ export async function POST(
 
     const safeOrder = {
       ...updatedOrder,
-      shippingCity: updatedOrder.shippingCity
-        ? decryptData(updatedOrder.shippingCity)
-        : updatedOrder.shippingCity,
-      shippingAddress: updatedOrder.shippingAddress
-        ? decryptData(updatedOrder.shippingAddress)
-        : updatedOrder.shippingAddress,
+      shippingCity: decryptOrNull(updatedOrder.shippingCity),
+      shippingAddress: decryptOrNull(updatedOrder.shippingAddress),
     };
 
     return NextResponse.json(safeOrder);

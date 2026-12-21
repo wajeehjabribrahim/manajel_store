@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import AdminReviewsPanel from "@/components/admin/AdminReviewsPanel";
 
 interface FeedbackItem {
   id: string;
@@ -65,8 +66,8 @@ export default function AdminFeedbackPage() {
       <div className="mx-auto max-w-7xl">
         <div className="mb-8 flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-black text-[#1f2937]">فيدباك الطلبات</h1>
-            <p className="mt-1 text-sm text-gray-600">جميع التقييمات الواردة بعد تسليم الطلبات</p>
+            <h1 className="text-3xl font-black text-[#1f2937]">التقييمات والفيدباك</h1>
+            <p className="mt-1 text-sm text-gray-600">تقييمات المنتجات من مشترين مؤكدين، وملاحظات الطلبات</p>
           </div>
           <Link
             href="/store/admin"
@@ -75,6 +76,11 @@ export default function AdminFeedbackPage() {
             رجوع للوحة التحكم
           </Link>
         </div>
+
+        {status === "authenticated" ? <AdminReviewsPanel /> : null}
+
+        <h2 className="mb-2 text-2xl font-black text-[#1f2937]">ملاحظات الطلبات</h2>
+        <p className="mb-5 text-sm text-gray-600">خاصة بالمتجر — ما بتنعرض على الموقع.</p>
 
         {loading ? (
           <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-600 tajawal-regular">جاري التحميل...</div>

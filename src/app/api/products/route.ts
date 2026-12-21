@@ -5,6 +5,23 @@ import { PRODUCTS, Product } from "@/constants/products";
 import { requireAdminAccess } from "@/lib/adminAuth";
 import { invalidImageUrlReason } from "@/lib/imageHosts";
 import { ProductSizes, SIZE_KEYS } from "@/lib/productSizes";
+import { slugify } from "@/lib/slug";
+
+// Unique, readable slug for a new product — from an admin-typed value or the
+// name, de-duplicated against existing slugs with a -2/-3 suffix.
+async function resolveUniqueSlug(desired: string, fallbackName: string): Promise<string> {
+  let root = slugify(desired) || slugify(fallbackName);
+  if (!root) root = "product";
+  const taken = await prisma.product.findMany({
+    where: { slug: { startsWith: root } },
+    select: { slug: true },
+  });
+  const set = new Set(taken.map((p) => p.slug).filter(Boolean) as string[]);
+  if (!set.has(root)) return root;
+  let n = 2;
+  while (set.has(`${root}-${n}`)) n += 1;
+  return `${root}-${n}`;
+}
 
 const toNumber = (value: unknown) => {
   const num = Number(value);
@@ -102,10 +119,23 @@ const mapDbProduct = (db: any, language?: string): Product => {
 
   return {
     id: String(db.id),
+    slug: db.slug ? String(db.slug) : undefined,
     name,
     category: db.category as Product["category"],
     description,
     ingredients,
+    ownerName:
+      language === "en" && db.ownerNameEn
+        ? String(db.ownerNameEn)
+        : db.ownerName
+        ? String(db.ownerName)
+        : undefined,
+    ownerDescription:
+      language === "en" && db.ownerDescriptionEn
+        ? String(db.ownerDescriptionEn)
+        : db.ownerDescription
+        ? String(db.ownerDescription)
+        : undefined,
     price: Number.isFinite(minPrice) && minPrice !== Infinity ? minPrice : price,
     sizes,
     image: mainImage,
@@ -169,11 +199,16 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const slugInput = typeof body?.slug === "string" ? body.slug.trim() : "";
     const nameEn = typeof body?.nameEn === "string" ? body.nameEn.trim() : null;
     const description = typeof body?.description === "string" ? body.description.trim() : "";
     const descriptionEn = typeof body?.descriptionEn === "string" ? body.descriptionEn.trim() : null;
     const ingredients = typeof body?.ingredients === "string" ? body.ingredients.trim() : null;
     const ingredientsEn = typeof body?.ingredientsEn === "string" ? body.ingredientsEn.trim() : null;
+    const ownerName = typeof body?.ownerName === "string" ? body.ownerName.trim() : null;
+    const ownerNameEn = typeof body?.ownerNameEn === "string" ? body.ownerNameEn.trim() : null;
+    const ownerDescription = typeof body?.ownerDescription === "string" ? body.ownerDescription.trim() : null;
+    const ownerDescriptionEn = typeof body?.ownerDescriptionEn === "string" ? body.ownerDescriptionEn.trim() : null;
     const category = typeof body?.category === "string" ? body.category.trim() : "";
     const image = typeof body?.image === "string" ? body.image.trim() : "";
     const imageData = typeof body?.imageData === "string" ? body.imageData.trim() : "";
@@ -222,14 +257,23 @@ export async function POST(req: Request) {
       return response;
     }
 
+    // Prefer the English name for the slug — it yields clean real-word URLs
+    // (olive-oil-sachets); Arabic-only names fall back to transliteration.
+    const slug = await resolveUniqueSlug(slugInput, nameEn || name);
+
     const created = await prisma.product.create({
       data: {
+        slug,
         name,
         nameEn: nameEn || null,
         description,
         descriptionEn: descriptionEn || null,
         ingredients: ingredients || null,
         ingredientsEn: ingredientsEn || null,
+        ownerName: ownerName || null,
+        ownerNameEn: ownerNameEn || null,
+        ownerDescription: ownerDescription || null,
+        ownerDescriptionEn: ownerDescriptionEn || null,
         category,
         image: image || null,
         imageData: imageData || null,

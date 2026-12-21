@@ -2,7 +2,7 @@
 
 import SignupPrompt from "@/components/SignupPrompt";
 import { COLORS, STORE_DESCRIPTION } from "@/constants/store";
-import { PRODUCTS, Product } from "@/constants/products";
+import { PRODUCTS, Product, productPath } from "@/constants/products";
 import Link from "next/link";
 import Image from "next/image";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -10,12 +10,22 @@ import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import { optimizeImage } from "@/lib/optimizeImage";
+import { isCloudinary, cloudinaryCardLoader } from "@/lib/cloudinaryLoader";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperType } from "swiper";
 import { Autoplay, Pagination } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/pagination";
+
+type FeaturedReview = {
+  id: string;
+  authorName: string;
+  rating: number;
+  comment: string;
+  productId: string;
+  productName: string;
+};
 
 // One pill for both calls to action on this page — the hero's and the one under
 // the featured products — so they read as the same control in two places.
@@ -42,6 +52,22 @@ export default function HomeContent() {
   const mobileUserMenuRef = useRef<HTMLDivElement>(null);
   const featuredSwiperRef = useRef<SwiperType | null>(null);
   const testimonialsSwiperRef = useRef<SwiperType | null>(null);
+  const [featuredReviews, setFeaturedReviews] = useState<FeaturedReview[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/reviews/featured")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.reviews)) setFeaturedReviews(data.reviews);
+      })
+      .catch(() => {
+        // Section stays hidden.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const gold = "#C9A66B";
 
   const getCartCount = () => {
@@ -115,125 +141,98 @@ export default function HomeContent() {
   const heritageReveal = useScrollAnimation({ delay: 200 });
 
   useEffect(() => {
-    const CACHE_TTL = 60 * 60 * 1000; // 1 hour in ms
+    let cancelled = false;
     const cacheKey = `manajel-products-cache-${language}`;
     const metaKey = `manajel-products-cache-meta-${language}`;
 
-    const loadProducts = async () => {
+    const apply = (list: Product[]) => {
+      if (cancelled) return;
+      setProducts(list);
+      setProductsLang(language);
+    };
+
+    // Revalidate from the network, retrying on transient failures. The old code
+    // fetched once and, if it failed or the response was slow, left the featured
+    // cards stuck on their loading skeleton until a manual refresh (the cache
+    // only helped once a *previous* visit had succeeded). Retrying means a single
+    // hiccup no longer freezes the section.
+    const loadProducts = async (attempt = 0): Promise<void> => {
       try {
-        const res = await fetch(`/api/products?lang=${language}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data?.products)) {
-            setProducts(data.products);
-            setProductsLang(language);
-            try {
-              localStorage.setItem(cacheKey, JSON.stringify(data.products));
-              localStorage.setItem(metaKey, JSON.stringify({ ts: Date.now() }));
-            } catch {
-              // ignore cache errors
-            }
-          }
+        const res = await fetch(`/api/products?lang=${language}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`status ${res.status}`);
+        const data = await res.json();
+        if (!Array.isArray(data?.products)) throw new Error("malformed response");
+        apply(data.products);
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(data.products));
+          localStorage.setItem(metaKey, JSON.stringify({ ts: Date.now() }));
+        } catch {
+          // ignore cache write errors (private mode / quota)
         }
       } catch {
-        // keep fallback
+        // Up to 3 retries with linear backoff before giving up. If the cache
+        // already painted the cards, the user never sees the failure.
+        if (!cancelled && attempt < 3) {
+          setTimeout(() => loadProducts(attempt + 1), 700 * (attempt + 1));
+        }
       }
     };
 
-    (function init() {
-      try {
-        const cached = localStorage.getItem(cacheKey);
-        const metaRaw = localStorage.getItem(metaKey);
-        let fresh = false;
-
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setProducts(parsed);
-            setProductsLang(language);
-            if (metaRaw) {
-              try {
-                const meta = JSON.parse(metaRaw);
-                const ts = typeof meta?.ts === "number" ? meta.ts : 0;
-                if (Date.now() - ts < CACHE_TTL) fresh = true;
-              } catch {
-                // ignore meta parse
-              }
-            }
-          }
-        }
-
-        if (!fresh) {
-          loadProducts();
-        }
-      } catch {
-        loadProducts();
+    // Paint instantly from cache (stale-while-revalidate), then always refetch.
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) apply(parsed);
       }
-    })();
+    } catch {
+      // ignore cache read errors
+    }
+
+    loadProducts();
+
+    return () => {
+      cancelled = true;
+    };
   }, [language]);
 
   // Only render products fetched for the language currently on screen.
-  const featuredProducts =
-    productsLang === language ? products.filter((p) => p.featured).slice(0, 4) : [];
-  const testimonials = [
-    {
-      nameAr: "أحمد الكيلاني",
-      roleAr: "زبون دائم",
-      reviewAr: "الزيت فعلا مرتب وطعمه واضح من أول تجربة والتوصيل دايما سريع والتغليف مرتب.",
-      nameEn: "Ahmad Al-Kilani",
-      roleEn: "Loyal Customer",
-      reviewEn: "The olive oil is truly authentic and you can taste the quality immediately. Fast delivery and great packaging.",
-    },
-    {
-      nameAr: "لينا أبو خليل",
-      roleAr: "زبونة منذ 2022",
-      reviewAr: "من أجمل المنتجات الفلسطينية اللي جربتها والجودة ثابتة بكل طلبية.",
-      nameEn: "Lina Abu Khalil",
-      roleEn: "Customer Since 2022",
-      reviewEn: "One of the best Palestinian products I have tried. The quality is consistent in every order.",
-    },
-    {
-      nameAr: "محمد الصباح",
-      roleAr: "صاحب مطعم",
-      reviewAr: "اعتمدنا منتجات مناجل بالمطعم، والزباين لاحظوا الفرق عطول بالطعم.",
-      nameEn: "Mohammad Al-Sabah",
-      roleEn: "Restaurant Owner",
-      reviewEn: "We use Manajel products in our restaurant, and customers noticed the flavor difference right away.",
-    },
-    {
-      nameAr: "سمر النجار",
-      roleAr: "مشتري متكرر",
-      reviewAr: "تعامل راقي وجودة ممتازة صرت أوصي فيكم لكل العيلة والأصحاب.",
-      nameEn: "Samar Al-Najjar",
-      roleEn: "Repeat Buyer",
-      reviewEn: "Great service and excellent quality. I keep recommending you to family and friends.",
-    },
-    {
-      nameAr: "رامي الخطيب",
-      roleAr: "زبون جديد",
-      reviewAr: "أول طلب إلي وكان فوق التوقعات الطعم مرتب والمنتج نظيف وواضح الاهتمام فيه.",
-      nameEn: "Rami Al-Khatib",
-      roleEn: "New Customer",
-      reviewEn: "My first order exceeded expectations. Authentic taste, clean product, and clear attention to detail.",
-    },
-  ];
-  const testimonialSlides = testimonials.length > 0
+  // Products for the current language have finished loading. Used to tell
+  // "still loading" (show skeletons) apart from "loaded, nothing featured"
+  // (show the fallback) so the skeleton can never persist forever.
+  const productsReady = productsLang === language;
+  const featuredProducts = productsReady
+    ? products.filter((p) => p.featured).slice(0, 4)
+    : [];
+  // Fallback when the store has no products flagged featured yet — show the
+  // first few real products instead of an endless loading skeleton.
+  const featuredDisplay =
+    productsReady && featuredProducts.length === 0
+      ? products.slice(0, 4)
+      : featuredProducts;
+  // Real reviews only: approved reviews from verified purchases that an admin
+  // chose to feature. This used to be five invented customers with names,
+  // roles and a "Verified Purchase" badge — with none, the section is hidden.
+  const testimonials = featuredReviews;
+  // Swiper's loop needs a full track, so a handful is repeated to fill it; with
+  // fewer than four the real ones are shown once instead of being duplicated.
+  const testimonialSlides = testimonials.length >= 4
     ? Array.from({ length: Math.max(testimonials.length, 12) }, (_, idx) => ({
         key: `${idx}-${language}`,
         item: testimonials[idx % testimonials.length],
       }))
-    : [];
+    : testimonials.map((item) => ({ key: `${item.id}-${language}`, item }));
   const minimumLoopSlides = 8;
   const featuredSlides =
-    featuredProducts.length === 0
+    featuredDisplay.length === 0
       ? []
       : Array.from(
-          { length: Math.max(featuredProducts.length, minimumLoopSlides) },
+          { length: Math.max(featuredDisplay.length, minimumLoopSlides) },
           (_, idx) => {
-            const product = featuredProducts[idx % featuredProducts.length];
+            const product = featuredDisplay[idx % featuredDisplay.length];
             return {
               key:
-                idx < featuredProducts.length
+                idx < featuredDisplay.length
                   ? product.id
                   : `${product.id}-dup-${idx}`,
               product,
@@ -439,7 +438,7 @@ export default function HomeContent() {
           }}
             className="featured-products-swiper pb-2"
         >
-          {featuredProducts.length === 0
+          {!productsReady
             ? Array.from({ length: 4 }).map((_, idx) => (
                 <SwiperSlide key={idx}>
                   <div className="relative h-[340px] sm:h-[420px] rounded-2xl sm:rounded-3xl border border-black/10 bg-black/5 p-3 sm:p-5 overflow-hidden animate-pulse">
@@ -472,7 +471,7 @@ export default function HomeContent() {
                 return (
                   <SwiperSlide key={key}>
                     <Link
-                      href={`/store/products/${product.id}`}
+                      href={productPath(product)}
                       className="featured-product-card-auto group block h-full border border-transparent bg-transparent p-0 hover:border-[#C9A66B] transition-all duration-150 hover:duration-300 shadow-lg overflow-hidden"
                       style={{ boxShadow: "0 4px 24px 0 #0002", maxWidth: '240px', minWidth: '0' }}
                     >
@@ -483,6 +482,10 @@ export default function HomeContent() {
                             return (
                         <Image
                           src={product.image || "/images/hero.jpg"}
+                          // Cloudinary images stream straight from the CDN, 4:5
+                          // cropped to this 8:10 box; the raw URL previously went
+                          // through the Next optimizer on the full original.
+                          loader={isCloudinary(product.image) ? cloudinaryCardLoader : undefined}
                           alt={product.name}
                           width={800}
                           height={800}
@@ -658,6 +661,7 @@ export default function HomeContent() {
 
           <div className="mb-10 md:mb-14" />
 
+          {testimonials.length > 0 ? (
           <section className="mt-28 md:mt-48">
             <div className="mb-6 md:mb-8 flex items-center justify-center gap-3 sm:gap-4 overflow-hidden">
               <span className="h-px flex-1 bg-[#C9A66B]/55" />
@@ -710,11 +714,14 @@ export default function HomeContent() {
                       <div className="mb-3 flex items-start justify-between gap-2">
                         <div>
                           <p className="text-sm sm:text-base font-extrabold text-[#121416] tajawal-regular-all">
-                            {language === "ar" ? item.nameAr : item.nameEn}
+                            {item.authorName || (language === "ar" ? "زبون" : "Customer")}
                           </p>
-                          <p className="text-xs sm:text-sm text-black/60 tajawal-regular">
-                            {language === "ar" ? item.roleAr : item.roleEn}
-                          </p>
+                          <Link
+                            href={`/store/products/${item.productId}`}
+                            className="text-xs sm:text-sm text-black/60 tajawal-regular hover:text-[#96691A]"
+                          >
+                            {item.productName}
+                          </Link>
                         </div>
 
                         <span className="inline-flex items-center gap-1 rounded-full border border-[#C9A66B]/60 bg-[#C9A66B]/12 px-2.5 py-1 text-[11px] font-semibold text-[#96691A]">
@@ -728,17 +735,16 @@ export default function HomeContent() {
                       <div
                         className="mb-3 flex items-center gap-0.5 text-base sm:text-lg"
                         style={{ color: "#E8B923" }}
-                        aria-label="5 star rating"
+                        aria-label={`${item.rating} star rating`}
                       >
-                        <span>★</span>
-                        <span>★</span>
-                        <span>★</span>
-                        <span>★</span>
-                        <span>★</span>
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <span key={star} style={star > item.rating ? { color: "rgba(0,0,0,0.15)" } : undefined}>★</span>
+                        ))}
                       </div>
 
-                      <p className="text-sm sm:text-[15px] leading-7 text-black/80 tajawal-regular">
-                        “{language === "ar" ? item.reviewAr : item.reviewEn}”
+                      {/* The customer's own words, as written. */}
+                      <p className="text-sm sm:text-[15px] leading-7 text-black/80 tajawal-regular" dir="auto">
+                        “{item.comment}”
                       </p>
                     </article>
                   </SwiperSlide>
@@ -746,6 +752,7 @@ export default function HomeContent() {
               </Swiper>
             </div>
           </section>
+          ) : null}
         </div>
       </section>
 

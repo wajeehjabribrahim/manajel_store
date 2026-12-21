@@ -17,14 +17,21 @@ if (!globalForRateLimit.__manajelRateLimitStore__) {
 }
 
 function getClientIp(request: NextRequest) {
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  if (forwardedFor) {
-    return forwardedFor.split(",")[0]?.trim() || "unknown";
+  // Prefer platform-set values the client cannot forge. The leftmost
+  // x-forwarded-for entry is attacker-controlled, so it is only a last resort
+  // for local development where neither of the others is set.
+  if (request.ip) {
+    return request.ip;
   }
 
   const realIp = request.headers.get("x-real-ip");
   if (realIp) {
     return realIp.trim();
+  }
+
+  const forwardedFor = request.headers.get("x-forwarded-for");
+  if (forwardedFor) {
+    return forwardedFor.split(",")[0]?.trim() || "unknown";
   }
 
   return "unknown";

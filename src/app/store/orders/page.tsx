@@ -7,6 +7,7 @@ import { PRODUCTS } from "@/constants/products";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useSession } from "next-auth/react";
 import { compressImageToDataUrl } from "@/lib/compressImage";
+import ProductRatingsInput, { ratingsPayload, type RatingDraft } from "@/components/ProductRatingsInput";
 
 interface OrderItem {
   id: string;
@@ -46,6 +47,7 @@ export default function OrdersPage() {
   const [openFeedbackOrderId, setOpenFeedbackOrderId] = useState<string | null>(null);
   const [feedbackNote, setFeedbackNote] = useState("");
   const [feedbackImages, setFeedbackImages] = useState<string[]>([]);
+  const [ratingDraft, setRatingDraft] = useState<RatingDraft>({});
   const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
   const [feedbackError, setFeedbackError] = useState("");
   const [feedbackByOrder, setFeedbackByOrder] = useState<Record<string, OrderFeedback>>({});
@@ -181,6 +183,7 @@ export default function OrdersPage() {
     setFeedbackError("");
     setFeedbackNote("");
     setFeedbackImages([]);
+    setRatingDraft({});
 
     if (feedbackByOrder[order.id]) {
       return;
@@ -204,8 +207,9 @@ export default function OrdersPage() {
   const submitFeedback = async (order: Order) => {
     if (feedbackSubmitting) return;
 
-    if (!feedbackNote.trim() && feedbackImages.length === 0) {
-      setFeedbackError(language === "ar" ? "أدخل ملاحظة أو أضف صورة" : "Add a note or at least one image");
+    const ratings = ratingsPayload(ratingDraft);
+    if (!feedbackNote.trim() && feedbackImages.length === 0 && ratings.length === 0) {
+      setFeedbackError(language === "ar" ? "قيّم منتجاً أو اكتب ملاحظة أو أضف صورة" : "Rate a product, add a note, or add an image");
       return;
     }
 
@@ -218,7 +222,7 @@ export default function OrdersPage() {
       const res = await fetch(`/api/orders/${order.id}/feedback${query}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ note: feedbackNote, images: feedbackImages }),
+        body: JSON.stringify({ note: feedbackNote, images: feedbackImages, ratings }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -241,6 +245,7 @@ export default function OrdersPage() {
       setOpenFeedbackOrderId(null);
       setFeedbackNote("");
       setFeedbackImages([]);
+      setRatingDraft({});
     } catch {
       setFeedbackError(language === "ar" ? "حدث خطأ أثناء الإرسال" : "An error occurred while submitting");
     } finally {
@@ -397,13 +402,20 @@ export default function OrdersPage() {
                         {language === "ar" ? "شاركنا ملاحظاتك بعد الاستلام" : "Share your feedback after delivery"}
                       </h4>
 
+                      <ProductRatingsInput
+                        items={order.items}
+                        value={ratingDraft}
+                        onChange={setRatingDraft}
+                        language={language}
+                      />
+
                       <textarea
                         value={feedbackNote}
                         onChange={(e) => setFeedbackNote(e.target.value)}
-                        rows={4}
+                        rows={3}
                         className="w-full rounded-lg border px-3 py-2 text-sm text-[#121416]"
                         style={{ borderColor: "rgba(0,0,0,0.2)", backgroundColor: "#FFFFFF" }}
-                        placeholder={language === "ar" ? "اكتب تقييمك أو ملاحظاتك..." : "Write your review or notes..."}
+                        placeholder={language === "ar" ? "ملاحظة للمتجر عن الطلب أو التوصيل (ما بتنشر)..." : "A note to the store about the order or delivery (not published)..."}
                       />
 
                       <div className="mt-3">

@@ -1,25 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { corsMiddleware, applyCorsHeaders } from "@/lib/cors";
 import { prisma } from "@/lib/prisma";
-import { decryptData } from "@/lib/encryption";
+import { decryptOrNull } from "@/lib/encryption";
 import { requireAdminAccess } from "@/lib/adminAuth";
 
-function isEncryptedLike(value: string): boolean {
-  return /^[a-fA-F0-9]{32}:[a-fA-F0-9]+$/.test(value);
-}
-
-function safeDecryptOptional(value: string | null): string | null {
-  if (!value) return value;
-
-  const decrypted = decryptData(value);
-
-  // If it still looks like ciphertext after decrypt attempt, hide it.
-  if (isEncryptedLike(decrypted)) {
-    return null;
-  }
-
-  return decrypted;
-}
+const safeDecryptOptional = decryptOrNull;
 
 export async function GET(request: NextRequest) {
   // CORS preflight

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { decryptData } from "@/lib/encryption";
+import { decryptOrNull } from "@/lib/encryption";
 import { requireAdminAccess } from "@/lib/adminAuth";
 
 export async function GET() {
@@ -28,8 +28,8 @@ export async function GET() {
 
     const safeOrders = orders.map((order) => ({
       ...order,
-      shippingCity: order.shippingCity ? decryptData(order.shippingCity) : order.shippingCity,
-      shippingAddress: order.shippingAddress ? decryptData(order.shippingAddress) : order.shippingAddress,
+      shippingCity: decryptOrNull(order.shippingCity),
+      shippingAddress: decryptOrNull(order.shippingAddress),
     }));
 
     return NextResponse.json({ orders: safeOrders }, { status: 200 });

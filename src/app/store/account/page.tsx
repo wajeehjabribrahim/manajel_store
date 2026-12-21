@@ -15,6 +15,7 @@ export default function AccountPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
@@ -31,6 +32,7 @@ export default function AccountPage() {
         const res = await fetch("/api/auth/user");
         if (!res.ok) return;
         const data = await res.json();
+        setName(data.user.name ?? "");
         setEmail(data.user.email ?? "");
         setPhone(data.user.phone ?? "");
         setCity(data.user.city ?? "");
@@ -53,7 +55,7 @@ export default function AccountPage() {
       const res = await fetch("/api/auth/user", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, city, address }),
+        body: JSON.stringify({ name, phone, city, address }),
       });
 
       const data = await res.json();
@@ -78,6 +80,18 @@ export default function AccountPage() {
           <h1 className="mb-4 text-2xl font-bold text-[#121416]">{t("account.title") || "Account"}</h1>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-black/80">{t("auth.name")}</label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                className="w-full rounded-lg border px-3 py-2 text-[#121416]"
+                style={{ borderColor: "rgba(0,0,0,0.25)", backgroundColor: "#FFFFFF" }}
+              />
+            </div>
+
             <div>
               <label className="mb-1 block text-sm font-medium text-black/80">{t("auth.email")}</label>
               <input

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { STORE_LAUNCHED } from "@/lib/storeStatus";
 import { serializeJsonLd } from "@/lib/jsonLd";
+import { getProductReviewSummary, type ReviewSummary } from "@/lib/reviews";
 
 const SITE = "https://www.mnajel.com";
 
@@ -11,9 +12,13 @@ const SITE = "https://www.mnajel.com";
 
 type SizeEntry = { price?: number };
 
-async function getProduct(id: string) {
+async function getProduct(idOrSlug: string) {
   try {
-    return await prisma.product.findUnique({ where: { id } });
+    // The URL segment may be the readable slug or the legacy id.
+    return (
+      (await prisma.product.findUnique({ where: { slug: idOrSlug } })) ||
+      (await prisma.product.findUnique({ where: { id: idOrSlug } }))
+    );
   } catch (error) {
     console.error("[product metadata] DB error:", error);
     return null;
@@ -66,7 +71,9 @@ export async function generateMetadata({
   params: { id: string };
 }): Promise<Metadata> {
   const product = await getProduct(params.id);
-  const url = `${SITE}/store/products/${params.id}`;
+  // Canonical always points at the readable slug when the product has one, so
+  // visits via the legacy id URL consolidate onto the slug for search engines.
+  const url = `${SITE}/store/products/${product?.slug || params.id}`;
 
   if (!product) {
     return {
@@ -104,7 +111,16 @@ export default async function ProductLayout({
   const product = await getProduct(params.id);
   if (!product) return <>{children}</>;
 
-  const url = `${SITE}/store/products/${params.id}`;
+  // Same numbers the page shows: approved reviews from verified purchases.
+  // A DB hiccup must not take the page down, so it degrades to "no rating".
+  let reviewSummary: ReviewSummary = { average: 0, count: 0 };
+  try {
+    reviewSummary = await getProductReviewSummary(product.id);
+  } catch (error) {
+    console.error("[product metadata] review summary failed:", error);
+  }
+
+  const url = `${SITE}/store/products/${product.slug || params.id}`;
   const prices = collectPrices(product.sizes, product.price);
   const images = collectImages(product.image, product.images);
   const description = (product.description || "").replace(/\s+/g, " ").trim();
@@ -157,14 +173,17 @@ export default async function ProductLayout({
           brand: { "@type": "Brand", name: "مناجل | Manajel" },
           countryOfOrigin: "PS",
           offers,
-          // aggregateRating is deliberately omitted unless real reviews exist —
-          // empty or fabricated ratings are a structured-data violation.
-          ...(product.reviews > 0 && product.rating > 0
+          // Only when approved reviews exist, and computed from all of them —
+          // the same average and count shown on the page. The legacy
+          // Product.rating / Product.reviews columns are no longer read.
+          ...(reviewSummary.count > 0
             ? {
                 aggregateRating: {
                   "@type": "AggregateRating",
-                  ratingValue: product.rating,
-                  reviewCount: product.reviews,
+                  ratingValue: reviewSummary.average,
+                  reviewCount: reviewSummary.count,
+                  bestRating: 5,
+                  worstRating: 1,
                 },
               }
             : {}),

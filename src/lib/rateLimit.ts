@@ -14,6 +14,9 @@ export const RATE_LIMITS = {
   register: { limit: 20, windowMs: HOUR },
   contact: { limit: 15, windowMs: 10 * MINUTE },
   orderCreate: { limit: 100, windowMs: HOUR },
+  // "Notify me when back in stock" writes a DB row and emails the admin, so it
+  // needs its own cap — /api/products isn't covered by the middleware limiter.
+  stockNotify: { limit: 10, windowMs: 10 * MINUTE },
 } as const;
 
 /**
@@ -64,9 +67,24 @@ export async function checkDbRateLimit(
 }
 
 export function getRequestIp(req: Request | NextRequest): string {
+  // The leftmost x-forwarded-for entry is whatever the client sent, so trusting
+  // it first let an attacker rotate the header to dodge per-IP limits. Prefer
+  // values the hosting platform sets and the client can't forge: NextRequest.ip
+  // (populated by Vercel with the true client IP) and x-real-ip (set by the
+  // proxy). Fall back to x-forwarded-for only when neither is present (local).
+  const platformIp = (req as NextRequest).ip;
+  if (platformIp) {
+    return platformIp;
+  }
+
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  if (realIp) {
+    return realIp;
+  }
+
   const forwardedFor = req.headers.get("x-forwarded-for");
   if (forwardedFor) {
     return forwardedFor.split(",")[0]?.trim() || "unknown";
   }
-  return req.headers.get("x-real-ip")?.trim() || "unknown";
+  return "unknown";
 }

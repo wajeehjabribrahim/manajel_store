@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendContactNotification } from '@/lib/email';
-import { encryptData, decryptData } from '@/lib/encryption';
+import { encryptData, decryptOrNull } from '@/lib/encryption';
 import { requireAdminAccess } from '@/lib/adminAuth';
 import { checkDbRateLimit, getRequestIp, RATE_LIMITS } from '@/lib/rateLimit';
 import { reportError } from '@/lib/reportError';
@@ -101,9 +101,9 @@ export async function GET(request: NextRequest) {
 
       const safeMessages = messages.map((msg) => ({
         ...msg,
-        email: msg.email ? decryptData(msg.email) : msg.email,
-        phone: msg.phone ? decryptData(msg.phone) : msg.phone,
-        message: msg.message ? decryptData(msg.message) : msg.message,
+        email: decryptOrNull(msg.email),
+        phone: decryptOrNull(msg.phone),
+        message: decryptOrNull(msg.message),
       }));
 
       return NextResponse.json({ messages: safeMessages });

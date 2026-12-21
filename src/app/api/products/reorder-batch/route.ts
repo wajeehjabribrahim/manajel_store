@@ -1,8 +1,16 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdminAccess } from "@/lib/adminAuth";
 
 export async function PUT(req: Request) {
   try {
+    // Admin-only: this writes displayOrder for arbitrary product ids in bulk
+    // and was reachable without any authentication.
+    const adminCheck = await requireAdminAccess();
+    if (!adminCheck.ok) {
+      return adminCheck.response;
+    }
+
     const body = await req.json();
     const { products } = body;
 

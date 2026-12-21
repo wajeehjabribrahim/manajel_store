@@ -40,6 +40,7 @@ model Order {
   createdAt       DateTime    @default(now())
   user            User?       @relation(fields: [userId], references: [id])
   items           OrderItem[]
+  reviews         Review[]
 }
 
 model OrderItem {
@@ -91,6 +92,10 @@ model VerificationToken {
 
 model Product {
   id            String   @id @default(cuid())
+  // Human-readable, SEO-friendly URL segment (e.g. "zait-zaytoon-falastini").
+  // Optional so old rows stay valid until backfilled; unique so it can address
+  // a product. The product route accepts either the slug or the legacy id.
+  slug          String?  @unique
   name          String
   nameEn        String?
   description   String
@@ -110,6 +115,12 @@ model Product {
   imageData     String?
   ingredients   String?
   ingredientsEn String?
+  // Optional "about the producer / partner" shown on the product page. Filled
+  // by the admin per product; bilingual like the rest of the catalog.
+  ownerName           String?
+  ownerNameEn         String?
+  ownerDescription    String?
+  ownerDescriptionEn  String?
 }
 
 model ContactMessage {
@@ -161,4 +172,30 @@ model SecurityEvent {
   createdAt DateTime @default(now())
 
   @@index([type, key, createdAt])
+}
+
+// A product review from a verified purchase: only the buyer of a delivered
+// order can create one, one per product per order. Nothing is public until an
+// admin approves it, and approval is for content (spam, abuse, personal data) —
+// never for the star count, or the published average stops being honest.
+// productId is a plain string, like OrderItem.productId, so deleting a product
+// never blocks or cascades; productName is a snapshot for that case.
+model Review {
+  id          String   @id @default(cuid())
+  orderId     String
+  productId   String
+  productName String
+  rating      Int
+  comment     String?
+  images      String?  // JSON array of customer photos from the feedback form
+  authorName  String
+  status      String   @default("pending") // pending | approved | rejected
+  featured    Boolean  @default(false) // shown in the homepage testimonials
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, productId])
+  @@index([productId, status])
+  @@index([status, featured])
 }

@@ -13,6 +13,8 @@ export type Category =
 // Product type
 export interface Product {
   id: string;
+  // Readable URL segment; when absent, callers fall back to the id.
+  slug?: string;
   name: string;
   nameEn?: string;
   category: Category;
@@ -20,6 +22,12 @@ export interface Product {
   descriptionEn?: string;
   ingredients?: string;
   ingredientsEn?: string;
+  // "About the producer/partner" — language-resolved for display, with the raw
+  // English kept so the admin edit form can populate both language fields.
+  ownerName?: string;
+  ownerNameEn?: string;
+  ownerDescription?: string;
+  ownerDescriptionEn?: string;
   price: number;
   sizes: ProductSizes;
   image: string;
@@ -28,6 +36,12 @@ export interface Product {
   inStock: boolean;
   rating: number;
   reviews: number;
+}
+
+// Canonical in-store path for a product: prefers the readable slug, falls back
+// to the id so links keep working before a product is backfilled.
+export function productPath(product: { slug?: string | null; id: string }): string {
+  return `/store/products/${product.slug || product.id}`;
 }
 
 // All products

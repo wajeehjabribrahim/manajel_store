@@ -6,7 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { isAdminUser } from "@/lib/adminAuth";
 import { verifyGuestOrderToken } from "@/lib/guestOrderToken";
 import { auditLog } from "@/lib/auditLog";
-import { decryptData } from "@/lib/encryption";
+import { decryptOrNull } from "@/lib/encryption";
 
 export async function GET(req: Request) {
   // Handle CORS preflight
@@ -69,8 +69,8 @@ export async function GET(req: Request) {
 
         const safeOrder = {
           ...order,
-          shippingCity: order.shippingCity ? decryptData(order.shippingCity) : order.shippingCity,
-          shippingAddress: order.shippingAddress ? decryptData(order.shippingAddress) : order.shippingAddress,
+          shippingCity: decryptOrNull(order.shippingCity),
+          shippingAddress: decryptOrNull(order.shippingAddress),
         };
 
         orders.push(safeOrder);

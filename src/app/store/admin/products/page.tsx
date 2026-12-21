@@ -45,10 +45,15 @@ export default function AdminAddProductPage() {
   });
   const [name, setName] = useState("");
   const [nameEn, setNameEn] = useState("");
+  const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
   const [descriptionEn, setDescriptionEn] = useState("");
   const [ingredients, setIngredients] = useState("");
   const [ingredientsEn, setIngredientsEn] = useState("");
+  const [ownerName, setOwnerName] = useState("");
+  const [ownerNameEn, setOwnerNameEn] = useState("");
+  const [ownerDescription, setOwnerDescription] = useState("");
+  const [ownerDescriptionEn, setOwnerDescriptionEn] = useState("");
   const [categories, setCategories] = useState<Category[]>([]);
   const [category, setCategory] = useState("");
   const [customCategory, setCustomCategory] = useState("");
@@ -223,10 +228,15 @@ export default function AdminAddProductPage() {
       const payload = {
         name: name.trim(),
         nameEn: nameEn.trim() || undefined,
+        slug: slug.trim() || undefined,
         description: description.trim(),
         descriptionEn: descriptionEn.trim() || undefined,
         ingredients: ingredients.trim() || undefined,
         ingredientsEn: ingredientsEn.trim() || undefined,
+        ownerName: ownerName.trim() || undefined,
+        ownerNameEn: ownerNameEn.trim() || undefined,
+        ownerDescription: ownerDescription.trim() || undefined,
+        ownerDescriptionEn: ownerDescriptionEn.trim() || undefined,
         category: finalCategory,
         price: Number(price) || 0,
         // Keep the URL even when a file was uploaded — the display layer
@@ -255,6 +265,7 @@ export default function AdminAddProductPage() {
       setSuccess("تم حفظ المنتج بنجاح");
       setName("");
       setNameEn("");
+      setSlug("");
       setDescription("");
       setDescriptionEn("");
       setIngredients("");
@@ -331,6 +342,23 @@ export default function AdminAddProductPage() {
               placeholder="e.g: Extra Virgin Olive Oil"
             />
           </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold mb-2 text-gray-800">
+            رابط المنتج (slug) — اختياري
+          </label>
+          <input
+            type="text"
+            value={slug}
+            onChange={(e) => setSlug(e.target.value)}
+            dir="ltr"
+            className="w-full border rounded-lg px-3 py-2 font-mono text-sm"
+            placeholder="zait-zaytoon-falastini"
+          />
+          <p className="mt-1 text-xs text-gray-500">
+            اتركه فارغاً ليتولّد تلقائياً من الاسم. يظهر في الرابط: /store/products/<span className="font-mono">{slug.trim() || "..."}</span>
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -424,6 +452,52 @@ export default function AdminAddProductPage() {
             className="w-full border rounded-lg px-3 py-2"
             placeholder="e.g: 100% Extra Virgin Olive Oil"
           />
+        </div>
+
+        <div className="rounded-xl border border-[#C9A66B]/40 bg-[#FBF8F2] p-4 space-y-4">
+          <p className="text-sm font-bold text-[#C9A66B]">عن صاحب المنتج (اختياري — يظهر في صفحة المنتج)</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold mb-2">اسم صاحب المنتج</label>
+              <input
+                type="text"
+                value={ownerName}
+                onChange={(e) => setOwnerName(e.target.value)}
+                className="w-full border rounded-lg px-3 py-2"
+                placeholder="مثال: مطعم البيت الدمشقي / معصرة أبو أحمد"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold mb-2">Owner name (English)</label>
+              <input
+                type="text"
+                value={ownerNameEn}
+                onChange={(e) => setOwnerNameEn(e.target.value)}
+                className="w-full border rounded-lg px-3 py-2"
+                placeholder="e.g: Abu Ahmad Press"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-semibold mb-2">نبذة عن صاحب المنتج</label>
+            <textarea
+              value={ownerDescription}
+              onChange={(e) => setOwnerDescription(e.target.value)}
+              rows={3}
+              className="w-full border rounded-lg px-3 py-2"
+              placeholder="نبذة قصيرة عن صاحب المنتج أو الشريك"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold mb-2">Owner description (English)</label>
+            <textarea
+              value={ownerDescriptionEn}
+              onChange={(e) => setOwnerDescriptionEn(e.target.value)}
+              rows={3}
+              className="w-full border rounded-lg px-3 py-2"
+              placeholder="A short note about the producer or partner"
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

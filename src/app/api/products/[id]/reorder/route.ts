@@ -1,11 +1,19 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdminAccess } from "@/lib/adminAuth";
 
 export async function PUT(
   req: Request,
   { params }: { params: { id: string } }
 ) {
   try {
+    // Reordering the catalog is an admin action — it was previously open to
+    // anyone, letting unauthenticated callers rewrite every product's position.
+    const adminCheck = await requireAdminAccess();
+    if (!adminCheck.ok) {
+      return adminCheck.response;
+    }
+
     const { id } = params;
     const body = await req.json();
     const { direction } = body;

@@ -10,7 +10,15 @@ export default function LoginPageClient() {
   const { t, dir, language } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/store";
+  // Only allow same-site relative paths. A raw ?callbackUrl= could be an
+  // absolute URL (https://evil.com) or a protocol-relative one (//evil.com),
+  // and router.push would then send the just-authenticated user off-site — a
+  // phishing/redirect vector. Anything that isn't a clean "/path" is dropped.
+  const rawCallbackUrl = searchParams.get("callbackUrl") || "/store";
+  const callbackUrl =
+    rawCallbackUrl.startsWith("/") && !rawCallbackUrl.startsWith("//") && !rawCallbackUrl.startsWith("/\\")
+      ? rawCallbackUrl
+      : "/store";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

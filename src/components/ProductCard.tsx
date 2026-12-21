@@ -4,12 +4,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Product } from "@/constants/products";
+import { Product, productPath } from "@/constants/products";
 import { CURRENCY_SYMBOL } from "@/constants/store";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { translations } from "@/constants/translations";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import { optimizeImage } from "@/lib/optimizeImage";
+import { isCloudinary, cloudinaryCardLoader } from "@/lib/cloudinaryLoader";
 import { DEFAULT_SIZE_KEY, SizeKey } from "@/lib/productSizes";
 
 interface ProductCardProps {
@@ -195,7 +196,7 @@ export default function ProductCard({ product, animationDelay = 0, isFirstProduc
   return (
     <div ref={elementRef} className={animationClass}>
       <Link
-        href={`/store/products/${product.id}`}
+        href={productPath(product)}
         className="block h-full"
         onClick={() => {
           try {
@@ -229,10 +230,18 @@ export default function ProductCard({ product, animationDelay = 0, isFirstProduc
           )}
           {product.image ? (
             <Image
-              // Cropped to the card's 8:10 box at the source. next/image sizes by
-              // width only, so an uncropped landscape photo arrived too short and
-              // the browser stretched it to cover — that was the blurry card.
-              src={typeof product.image === "string" ? optimizeImage(product.image, 1200, "4:5") : ""}
+              // Cropped to the card's 8:10 box. Cloudinary sources go straight to
+              // the Cloudinary CDN via a custom loader (responsive srcset, one
+              // optimisation pass); other sources keep the Next optimizer with a
+              // source-side 4:5 crop so the delivered pixels map 1:1 onto the box.
+              src={
+                typeof product.image !== "string"
+                  ? ""
+                  : isCloudinary(product.image)
+                  ? product.image
+                  : optimizeImage(product.image, 1200, "4:5")
+              }
+              loader={isCloudinary(product.image) ? cloudinaryCardLoader : undefined}
               alt={name}
               fill
               className="object-cover product-image"

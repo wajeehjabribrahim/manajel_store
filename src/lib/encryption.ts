@@ -117,3 +117,28 @@ export function decryptData(encryptedData: string): string {
   console.error('Decryption failed: no configured key matches this value.');
   return encryptedData;
 }
+
+/** True when a value has the shape of one of our ciphertexts. */
+export function looksEncrypted(value: string): boolean {
+  const parts = value.split(':');
+  if (parts.length === 4 && parts[0] === V2_PREFIX) return true;
+  return parts.length === 2 && /^[a-fA-F0-9]{32}$/.test(parts[0]) && /^[a-fA-F0-9]+$/.test(parts[1]);
+}
+
+/**
+ * For anything shown to a person or copied into another record: the plaintext,
+ * or null when it can't be read. decryptData hands back the ciphertext on
+ * failure, which is how unreadable profile addresses ended up displayed — and
+ * encrypted a second time inside orders. Peels up to two layers, so orders
+ * already double-encrypted still show when the inner layer is readable.
+ */
+export function decryptOrNull(value: string | null | undefined): string | null {
+  if (!value) return value ?? null;
+  let out = value;
+  for (let layer = 0; layer < 2 && looksEncrypted(out); layer++) {
+    const next = decryptData(out);
+    if (next === out) return null;
+    out = next;
+  }
+  return looksEncrypted(out) ? null : out;
+}

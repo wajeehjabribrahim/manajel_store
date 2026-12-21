@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 import { verifyGuestOrderToken } from "@/lib/guestOrderToken";
 import { auditLog } from "@/lib/auditLog";
-import { decryptData } from "@/lib/encryption";
+import { decryptOrNull } from "@/lib/encryption";
 import { requireAdminAccess, isAdminUser } from "@/lib/adminAuth";
 
 export async function GET(
@@ -71,8 +71,8 @@ export async function GET(
 
     const safeOrder = {
       ...order,
-      shippingCity: order.shippingCity ? decryptData(order.shippingCity) : order.shippingCity,
-      shippingAddress: order.shippingAddress ? decryptData(order.shippingAddress) : order.shippingAddress,
+      shippingCity: decryptOrNull(order.shippingCity),
+      shippingAddress: decryptOrNull(order.shippingAddress),
     };
 
     return NextResponse.json({ order: safeOrder }, { status: 200 });
@@ -128,8 +128,8 @@ export async function PATCH(
 
     const safeOrder = {
       ...order,
-      shippingCity: order.shippingCity ? decryptData(order.shippingCity) : order.shippingCity,
-      shippingAddress: order.shippingAddress ? decryptData(order.shippingAddress) : order.shippingAddress,
+      shippingCity: decryptOrNull(order.shippingCity),
+      shippingAddress: decryptOrNull(order.shippingAddress),
     };
 
     return NextResponse.json({ order: safeOrder }, { status: 200 });
