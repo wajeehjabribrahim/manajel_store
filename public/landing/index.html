@@ -451,7 +451,7 @@
     <a href="#ritual">The Ritual</a>
     <a href="#detail">Details</a>
     <a class="drawer-cta" href="#cta">Order</a>
-    <a href="/store">Palestinian Store</a>
+    <a class="store-link" href="/ar/home">Palestinian Store</a>
   </nav>
 </aside>
 
@@ -465,7 +465,8 @@
         <span class="latin">Extra Virgin · Cold-Extracted</span>
         <h1>MANAJEL<span class="sr-only" lang="ar"> — مناجل | زيت زيتون فلسطيني بكر ممتاز</span></h1>
         <div class="sub">A premium olive oil crafted for people who value quality, health, and exceptional taste.</div>
-        <div class="sr-only">
+        <div class="sr-only" id="seoIntro">
+          <h2 lang="en">MANAJEL — Premium Palestinian Extra Virgin Olive Oil, Cold-Extracted</h2>
           <h2 lang="ar">مناجل — زيت زيتون فلسطيني بكر ممتاز، معصور على البارد</h2>
           <p lang="ar">مناجل (MANAJEL) علامة فلسطينية فاخرة لزيت الزيتون. زيت زيتون بكر ممتاز من قطافٍ واحد في فلسطين، يُعصر على البارد خلال ساعات من القطف بحموضة حرة أقل من ٠٫٨٪، غني بالبوليفينولات ومضادات الأكسدة الطبيعية.</p>
           <p lang="en">MANAJEL is a premium Palestinian olive oil brand: single-origin extra virgin olive oil from Palestine, cold-extracted within hours of picking, with free acidity below 0.8%.</p>
@@ -541,7 +542,7 @@
         <span class="latin">Begin the Ritual</span>
         <h2 class="gold-text">Taste the difference.</h2>
         <p>Order MANAJEL for your kitchen, or as a considered gift. Direct, personal service — from our press to your table.</p>
-        <div class="btns"><a class="btn btn-primary" href="mailto:contact@mnajel.com">Email Manajel</a><a class="btn btn-ghost" href="/store">Palestinian Store</a></div>
+        <div class="btns"><a class="btn btn-primary" href="mailto:contact@mnajel.com">Email Manajel</a><a class="btn btn-ghost store-link" href="/ar/home">Palestinian Store</a></div>
       </div>
     </div>
   </section>
@@ -716,20 +717,18 @@
     } else {dim.style.opacity=.9;content.style.opacity=1;content.style.transform="none";}
   })();
 
-  // STORE LINKS — /store is a separate app, so the browser does a full page
+  // STORE LINKS — the store is a separate app, so the browser does a full page
   // load that can take a second or more. Mark the button as busy so the tap is
   // visibly acknowledged instead of the page appearing frozen.
   (function initStoreNav(){
-    // Keep href="/store" in the markup (so the text-translation selectors and
-    // the no-JS fallback still work — middleware 301s /store to the store home),
-    // but on click send the visitor to the store home in the CURRENT locale.
-    document.querySelectorAll('a[href="/store"]').forEach(function(link){
-      link.addEventListener("click",function(e){
-        e.preventDefault();
-        var seg=(location.pathname.split("/")[1]||"").toLowerCase();
-        var loc=seg==="en"?"en":"ar";
+    // The markup links straight to /ar/home (no redirect hop for crawlers);
+    // point each link at the store home in this page's own locale.
+    var seg=(location.pathname.split("/")[1]||"").toLowerCase();
+    var loc=seg==="en"?"en":"ar";
+    document.querySelectorAll('a.store-link').forEach(function(link){
+      link.setAttribute("href","/"+loc+"/home");
+      link.addEventListener("click",function(){
         if(link.classList.contains("btn")) link.classList.add("is-loading");
-        location.href="/"+loc+"/home";
       });
     });
     // Returning via the back button restores the page from cache with the
@@ -773,9 +772,11 @@
       ['.drawer-nav a[href="#ritual"]',{en:'The Ritual',ar:'الطقس اليومي'}],
       ['.drawer-nav a[href="#detail"]',{en:'Details',ar:'التفاصيل'}],
       ['.drawer-nav .drawer-cta',{en:'Order',ar:'اطلب'}],
-      ['.drawer-nav a[href="/store"]',{en:'Palestinian Store',ar:'المتجر الفلسطيني'}],
+      ['.drawer-nav a.store-link',{en:'Palestinian Store',ar:'المتجر الفلسطيني'}],
       ['#hero .latin',{en:'Extra Virgin · Cold-Extracted',ar:'بكر ممتاز · معصور على البارد'}],
-      ['#hero h1',{en:'MANAJEL',ar:'مناجل'}],
+      // Keep a visually hidden keyword phrase in the H1 (the markup had one, but
+      // this innerHTML swap used to wipe it), in the page's own language only.
+      ['#hero h1',{en:'MANAJEL<span class="sr-only"> — Premium Palestinian Extra Virgin Olive Oil</span>',ar:'مناجل<span class="sr-only"> — زيت زيتون فلسطيني بكر ممتاز</span>'}],
       ['#hero .sub',{en:'A premium olive oil crafted for people who value quality, health, and exceptional taste.',ar:'زيت زيتون فاخر، صُنع لمن يقدّرون الجودة والصحة والمذاق الاستثنائي.'}],
       ['.scrollcue span:first-child',{en:'Scroll',ar:'مرِّر'}],
       ['#origin .eyebrow',{en:'<span class="rule"></span>Purity',ar:'<span class="rule"></span>النقاء'}],
@@ -827,6 +828,10 @@
       document.documentElement.setAttribute("lang",lang);
       document.documentElement.setAttribute("dir",lang==="ar"?"rtl":"ltr");
       I18N.forEach(pair=>{const el=document.querySelector(pair[0]);if(el)el.innerHTML=pair[1][lang];});
+      // The hidden SEO intro carries an Arabic and an English version; each URL
+      // (/ar, /en) is one language, so drop the other language's copy to avoid
+      // mixed-language content on the indexed page.
+      document.querySelectorAll('#seoIntro [lang]').forEach(el=>{if(el.getAttribute("lang")!==lang)el.remove();});
       const y=document.getElementById("year"); if(y) y.textContent=new Date().getFullYear();
       btn.textContent=lang==="ar"?"English":"عربي";
       // Both keys stay in step so /store (which reads "manajel-language")
