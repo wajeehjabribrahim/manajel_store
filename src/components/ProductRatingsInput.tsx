@@ -1,12 +1,14 @@
 "use client";
 
+import { translationLanguage } from "@/lib/reviewText";
+
 /**
  * Per-product star ratings for a delivered order's feedback form. Used by both
  * the orders list and the order details page so there is one rating UI.
  * A product the customer leaves unrated simply isn't sent — nothing defaults.
  */
 
-export type RatingDraft = Record<string, { rating: number; comment: string }>;
+export type RatingDraft = Record<string, { rating: number; comment: string; translation?: string }>;
 
 type RatableItem = { productId?: string; name: string; image?: string };
 
@@ -28,7 +30,12 @@ export function ratableProducts(items: RatableItem[]): { productId: string; name
 export function ratingsPayload(draft: RatingDraft) {
   return Object.entries(draft)
     .filter(([, v]) => v.rating >= 1 && v.rating <= 5)
-    .map(([productId, v]) => ({ productId, rating: v.rating, comment: v.comment.trim() }));
+    .map(([productId, v]) => {
+      const comment = v.comment.trim();
+      // A translation only means something next to a comment.
+      const translation = comment ? (v.translation || "").trim() : "";
+      return { productId, rating: v.rating, comment, translation };
+    });
 }
 
 export default function ProductRatingsInput({
@@ -46,10 +53,13 @@ export default function ProductRatingsInput({
   if (products.length === 0) return null;
   const ar = language === "ar";
 
+  const entry = (productId: string) => value[productId] || { rating: 0, comment: "", translation: "" };
   const setRating = (productId: string, rating: number) =>
-    onChange({ ...value, [productId]: { rating, comment: value[productId]?.comment || "" } });
+    onChange({ ...value, [productId]: { ...entry(productId), rating } });
   const setComment = (productId: string, comment: string) =>
-    onChange({ ...value, [productId]: { rating: value[productId]?.rating || 0, comment } });
+    onChange({ ...value, [productId]: { ...entry(productId), comment } });
+  const setTranslation = (productId: string, translation: string) =>
+    onChange({ ...value, [productId]: { ...entry(productId), translation } });
 
   return (
     <div className="mb-4 space-y-3">
@@ -100,6 +110,40 @@ export default function ProductRatingsInput({
                 style={{ borderColor: "rgba(0,0,0,0.2)", backgroundColor: "#FFFFFF" }}
                 placeholder={ar ? "رأيك بهالمنتج (اختياري) — رح ينعرض على صفحة المنتج" : "Your thoughts on this product (optional) — shown on the product page"}
               />
+            ) : null}
+
+            {current > 0 && (value[p.productId]?.comment || "").trim() ? (
+              (() => {
+                // Ask for the *other* language: an Arabic comment gets an
+                // English translation and vice versa.
+                const target = translationLanguage(value[p.productId]?.comment);
+                const label = ar
+                  ? target === "en"
+                    ? "ترجمة تعليقك للإنجليزي (اختياري)"
+                    : "ترجمة تعليقك للعربي (اختياري)"
+                  : target === "en"
+                    ? "English translation of your comment (optional)"
+                    : "Arabic translation of your comment (optional)";
+                return (
+                  <label className="mt-2 block">
+                    <span className="mb-1 block text-xs text-black/60">{label}</span>
+                    <textarea
+                      value={value[p.productId]?.translation || ""}
+                      onChange={(e) => setTranslation(p.productId, e.target.value.slice(0, COMMENT_MAX))}
+                      rows={2}
+                      dir={target === "ar" ? "rtl" : "ltr"}
+                      lang={target}
+                      className="w-full rounded-lg border px-3 py-2 text-sm text-[#121416]"
+                      style={{ borderColor: "rgba(0,0,0,0.15)", backgroundColor: "#FFFFFF" }}
+                      placeholder={
+                        ar
+                          ? "بتنعرض لزوار الموقع باللغة الثانية"
+                          : "Shown to visitors browsing in the other language"
+                      }
+                    />
+                  </label>
+                );
+              })()
             ) : null}
           </div>
         );

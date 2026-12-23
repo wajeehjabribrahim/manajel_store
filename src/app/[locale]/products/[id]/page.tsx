@@ -13,6 +13,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { translations } from "@/constants/translations";
 import { getProductSizeLabel } from "@/lib/productSizes";
 import { showToast } from "@/components/Toast";
+import { commentForLanguage } from "@/lib/reviewText";
 
 interface PageProps {
   params: {
@@ -25,6 +26,7 @@ interface ProductReview {
   authorName: string;
   rating: number;
   comment: string | null;
+  commentTranslation?: string | null;
   images?: string[];
   createdAt: string;
 }
@@ -857,12 +859,23 @@ export default function ProductPage({ params }: PageProps) {
                     ))}
                   </div>
 
-                  {/* The customer's own words, untranslated. */}
-                  {review.comment ? (
-                    <p className="text-sm leading-7 text-black/85 whitespace-pre-wrap" dir="auto">
-                      {review.comment}
-                    </p>
-                  ) : null}
+                  {/* The customer's own words — in this page's language when the
+                      customer added a translation, otherwise as written. */}
+                  {review.comment ? (() => {
+                    const shown = commentForLanguage(review.comment, review.commentTranslation, language);
+                    return (
+                      <>
+                        <p className="text-sm leading-7 text-black/85 whitespace-pre-wrap" dir="auto">
+                          {shown.text}
+                        </p>
+                        {shown.translated ? (
+                          <p className="mt-1 text-[11px] text-black/45">
+                            {language === "ar" ? "ترجمة الزبون" : "Translated by the customer"}
+                          </p>
+                        ) : null}
+                      </>
+                    );
+                  })() : null}
 
                   {/* Customer photos from this review — click to enlarge. */}
                   {review.images && review.images.length > 0 ? (

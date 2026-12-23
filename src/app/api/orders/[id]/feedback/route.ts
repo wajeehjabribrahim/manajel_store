@@ -114,7 +114,7 @@ export async function GET(
 
     const reviews = await prisma.review.findMany({
       where: { orderId },
-      select: { productId: true, productName: true, rating: true, comment: true, status: true },
+      select: { productId: true, productName: true, rating: true, comment: true, commentTranslation: true, status: true },
     });
 
     if (!latest) {
@@ -179,19 +179,29 @@ export async function POST(
     const orderedProducts = new Map(access.order.items.map((item) => [item.productId, item.name]));
     const rawRatings: unknown[] = Array.isArray(body?.ratings) ? body.ratings : [];
     const seen = new Set<string>();
-    const ratings: { productId: string; productName: string; rating: number; comment: string | null }[] = [];
+    const ratings: {
+      productId: string;
+      productName: string;
+      rating: number;
+      comment: string | null;
+      commentTranslation: string | null;
+    }[] = [];
     for (const entry of rawRatings) {
-      const e = entry as { productId?: unknown; rating?: unknown; comment?: unknown };
+      const e = entry as { productId?: unknown; rating?: unknown; comment?: unknown; translation?: unknown };
       const productId = typeof e?.productId === "string" ? e.productId : "";
       const rating = parseRating(e?.rating);
       if (!productId || rating === null || !orderedProducts.has(productId) || seen.has(productId)) continue;
       seen.add(productId);
       const comment = typeof e?.comment === "string" ? e.comment.trim().slice(0, REVIEW_COMMENT_MAX) : "";
+      // Optional translation, kept only alongside a comment.
+      const translation =
+        comment && typeof e?.translation === "string" ? e.translation.trim().slice(0, REVIEW_COMMENT_MAX) : "";
       ratings.push({
         productId,
         productName: orderedProducts.get(productId) || "",
         rating,
         comment: comment || null,
+        commentTranslation: translation || null,
       });
     }
 
@@ -242,6 +252,7 @@ export async function POST(
                 productName: r.productName,
                 rating: r.rating,
                 comment: r.comment,
+                commentTranslation: r.commentTranslation,
                 // The customer's photos from this submission, shown on the
                 // product page once the admin approves the review.
                 images: images.length ? JSON.stringify(images) : null,

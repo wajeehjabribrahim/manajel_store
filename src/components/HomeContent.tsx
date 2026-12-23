@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import { optimizeImage } from "@/lib/optimizeImage";
+import { commentForLanguage } from "@/lib/reviewText";
 import { isCloudinary, cloudinaryCardLoader } from "@/lib/cloudinaryLoader";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -23,6 +24,7 @@ type FeaturedReview = {
   authorName: string;
   rating: number;
   comment: string;
+  commentTranslation?: string | null;
   productId: string;
   productName: string;
 };
@@ -742,9 +744,10 @@ export default function HomeContent() {
                         ))}
                       </div>
 
-                      {/* The customer's own words, as written. */}
+                      {/* The customer's own words — in this page's language when
+                          the customer added a translation, otherwise as written. */}
                       <p className="text-sm sm:text-[15px] leading-7 text-black/80 tajawal-regular" dir="auto">
-                        “{item.comment}”
+                        “{commentForLanguage(item.comment, item.commentTranslation, language).text}”
                       </p>
                     </article>
                   </SwiperSlide>

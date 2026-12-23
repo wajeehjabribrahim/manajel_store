@@ -187,6 +187,9 @@ model Review {
   productName String
   rating      Int
   comment     String?
+  // Optional translation of `comment` into the other site language, typed by
+  // the customer in the feedback form (Arabic comment -> English, and back).
+  commentTranslation String?
   images      String?  // JSON array of customer photos from the feedback form
   authorName  String
   status      String   @default("pending") // pending | approved | rejected

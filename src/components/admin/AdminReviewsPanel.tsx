@@ -12,6 +12,7 @@ interface AdminReview {
   productName: string;
   rating: number;
   comment: string | null;
+  commentTranslation?: string | null;
   images: string | null;
   authorName: string;
   status: Status;
@@ -143,6 +144,17 @@ export default function AdminReviewsPanel() {
               <p className="min-h-[3rem] whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-sm text-gray-800" dir="auto">
                 {r.comment || <span className="text-gray-400">(تقييم بالنجوم بدون تعليق)</span>}
               </p>
+
+              {/* The customer's optional translation is published together with
+                  the comment, so it is reviewed here before approving too. */}
+              {r.commentTranslation ? (
+                <div className="mt-2">
+                  <p className="mb-1 text-xs font-semibold text-gray-500">ترجمة الزبون (بتنعرض للغة الثانية):</p>
+                  <p className="whitespace-pre-wrap rounded-lg border border-dashed border-gray-300 bg-white p-3 text-sm text-gray-800" dir="auto">
+                    {r.commentTranslation}
+                  </p>
+                </div>
+              ) : null}
 
               {/* The customer photos — review them before approving, since
                   approval publishes them on the product page. */}

@@ -23,6 +23,7 @@ export async function GET(req: Request) {
         productName: true,
         rating: true,
         comment: true,
+        commentTranslation: true,
         images: true,
         authorName: true,
         status: true,

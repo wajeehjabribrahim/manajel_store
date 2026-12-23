@@ -18,12 +18,21 @@ export const dynamic = "force-dynamic";
 /** Approved reviews of one product, newest first, plus the average and count
  *  computed over all of them — the same numbers the structured data uses. */
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
-  const productId = params?.id ? String(params.id) : "";
-  if (!productId) {
+  const idOrSlug = params?.id ? String(params.id) : "";
+  if (!idOrSlug) {
     return NextResponse.json({ error: "Product ID required" }, { status: 400 });
   }
 
   try {
+    // Product pages live at /products/<slug>, and the page passes that URL
+    // segment here — but reviews are stored by product id. Resolve a slug to
+    // its id (an id still works as before), otherwise no review would match.
+    const product = await prisma.product.findFirst({
+      where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
+      select: { id: true },
+    });
+    const productId = product?.id ?? idOrSlug;
+
     const [summary, reviews] = await Promise.all([
       getProductReviewSummary(productId),
       prisma.review.findMany({
@@ -35,6 +44,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
           authorName: true,
           rating: true,
           comment: true,
+          commentTranslation: true,
           images: true,
           createdAt: true,
           // Used to show the account's current name instead of the snapshot.
@@ -48,6 +58,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       authorName: reviewAuthorDisplay(r.authorName, r.order?.user?.name),
       rating: r.rating,
       comment: r.comment,
+      commentTranslation: r.commentTranslation,
       images: parseImages(r.images),
       createdAt: r.createdAt,
     }));
