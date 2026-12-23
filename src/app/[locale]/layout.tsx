@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import Script from "next/script";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-// import CookieConsent from "@/components/CookieConsent"; // لإعادة تشغيل رسالة الموافقة لاحقًا
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
 import BottomNav from "@/components/BottomNav";
 import { LanguageProvider } from "@/contexts/LanguageContext";
@@ -125,10 +125,11 @@ export default function LocaleLayout({
             <BottomNav />
             <FloatingWhatsApp />
             <Toaster />
-            {/* <CookieConsent /> */}
-            {/* ملاحظة: تم إيقاف رسالة الموافقة على الخصوصية مؤقتًا. احذف التعليق لإعادة تفعيلها. */}
           </LanguageProvider>
         </AuthProvider>
+        {/* Google Analytics 4 + Consent Mode v2 + the consent banner — the
+            same file the static landing and catalog load. */}
+        <Script src="/analytics.js" strategy="afterInteractive" />
       </body>
     </html>
   );

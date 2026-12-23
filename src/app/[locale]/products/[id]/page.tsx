@@ -14,6 +14,7 @@ import { translations } from "@/constants/translations";
 import { getProductSizeLabel } from "@/lib/productSizes";
 import { showToast } from "@/components/Toast";
 import { commentForLanguage } from "@/lib/reviewText";
+import { trackItems } from "@/lib/analytics";
 
 interface PageProps {
   params: {
@@ -118,6 +119,29 @@ export default function ProductPage({ params }: PageProps) {
 
     loadSimilarProducts();
   }, [product?.id, product?.category, language]);
+
+  // GA4 view_item, once per product (not again on a language switch).
+  const viewedProductRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!product || viewedProductRef.current === product.id) return;
+    viewedProductRef.current = product.id;
+    // The size the page shows selected (same fallback as add-to-cart).
+    const sizes = (product.sizes || {}) as Record<string, { price?: number } | undefined>;
+    const firstPriced = Object.keys(sizes).find((k) => sizes[k]?.price);
+    const size = sizes[selectedSize]?.price ? selectedSize : firstPriced;
+    trackItems("view_item", [
+      {
+        item_id: product.id,
+        item_name: product.nameEn || product.name,
+        item_category: product.category,
+        item_variant: size,
+        price: (size && sizes[size]?.price) || product.price,
+        quantity: 1,
+      },
+    ]);
+    // Fires once per product; the selected size at that moment is what we want.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product]);
 
   useEffect(() => {
     const loadReviews = async () => {
@@ -229,6 +253,10 @@ export default function ProductPage({ params }: PageProps) {
       quantity,
       price,
     };
+
+    trackItems("add_to_cart", [
+      { item_id: product.id, item_name: product.nameEn || product.name, item_variant: activeSize, item_category: product.category, price, quantity },
+    ]);
     
     // Get existing cart
     let cart: any[] = [];

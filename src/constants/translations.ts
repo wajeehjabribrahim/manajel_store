@@ -386,10 +386,11 @@ export const translations = {
       thirdParty: "Third-Party Sharing",
       thirdPartyDesc: "We do not sell, trade, or rent your personal information to third parties. We only share information when necessary for order fulfillment, payment processing, or as required by law.",
       cookies: "Cookies",
-      cookiesDesc: "Our website uses cookies to enhance your shopping experience. You can control cookie settings through your browser preferences.",
+      cookiesDesc: "We use essential storage to keep your cart and sign-in working. With your consent, we also use Google Analytics to understand how visitors use the site (pages viewed, products added to the cart, completed orders, and the general country and device type) so we can improve it. Analytics cookies are only set after you press \"Accept\"; if you decline, Google receives only anonymous, cookieless signals. We do not run advertising or sell this data. You can change your choice at any time.",
+      cookieSettings: "Cookie settings",
       contactPrivacy: "Contact Us About Privacy",
       contactPrivacyDesc: "If you have any privacy concerns or questions about our data practices, please contact us at contact@mnajel.com",
-      lastUpdated: "Last Updated: February 2026",
+      lastUpdated: "Last Updated: December 2026",
     },
     // Footer
     footer: {
@@ -851,10 +852,11 @@ export const translations = {
       thirdParty: "المشاركة مع أطراف ثالثة",
       thirdPartyDesc: "لا نبيع أو نتاجر أو نؤجر معلوماتك الشخصية لأطراف ثالثة. نشارك المعلومات فقط عند الضرورة لتنفيذ الطلب أو معالجة الدفع أو كما يقتضي القانون.",
       cookies: "ملفات تعريف الارتباط",
-      cookiesDesc: "يستخدم موقعنا ملفات تعريف الارتباط لتحسين تجربة التسوق الخاصة بك. يمكنك التحكم في إعدادات ملفات تعريف الارتباط من خلال تفضيلات المتصفح.",
+      cookiesDesc: "نستخدم تخزينًا ضروريًا لتعمل السلة وتسجيل الدخول. وبموافقتك، نستخدم أيضًا Google Analytics لنفهم كيف يستخدم الزوار الموقع (الصفحات التي تمت زيارتها، والمنتجات المضافة إلى السلة، والطلبات المكتملة، والدولة ونوع الجهاز بشكل عام) حتى نحسّنه. لا تُضاف ملفات تعريف الارتباط الخاصة بالتحليلات إلا بعد الضغط على \"موافق\"، وإذا رفضت تصل إلى Google إشارات مجهولة فقط دون ملفات تعريف ارتباط. لا نعرض إعلانات ولا نبيع هذه البيانات، ويمكنك تغيير اختيارك في أي وقت.",
+      cookieSettings: "إعدادات ملفات تعريف الارتباط",
       contactPrivacy: "اتصل بنا حول الخصوصية",
       contactPrivacyDesc: "إذا كانت لديك أي مخاوف بشأن الخصوصية أو أسئلة حول ممارسات البيانات لدينا، يرجى الاتصال بنا على contact@mnajel.com",
-      lastUpdated: "آخر تحديث: فبراير 2026",
+      lastUpdated: "آخر تحديث: ديسمبر 2026",
     },
     // Footer
     footer: {

@@ -77,7 +77,8 @@ const nextConfig = {
       "img-src 'self' data: https:",
       "font-src 'self' data:",
       "style-src 'self' 'unsafe-inline'",
-      `script-src 'self' 'unsafe-inline'${devScriptSrc}`,
+      // googletagmanager.com serves gtag.js for Google Analytics (public/analytics.js).
+      `script-src 'self' 'unsafe-inline'${devScriptSrc} https://www.googletagmanager.com`,
       "connect-src 'self' https:",
       "form-action 'self'",
     ].join('; ');
@@ -89,12 +90,13 @@ const nextConfig = {
       "base-uri 'self'",
       "object-src 'none'",
       "frame-ancestors 'none'",
-      "img-src 'self' data:",
+      "img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com",
       "media-src 'self'",
       "font-src 'self' data: https://fonts.gstatic.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      `script-src 'self' 'unsafe-inline'${devScriptSrc} https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net`,
-      "connect-src 'self'",
+      `script-src 'self' 'unsafe-inline'${devScriptSrc} https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.googletagmanager.com`,
+      // Google Analytics hits (public/analytics.js).
+      "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
       "form-action 'self'",
     ].join('; ');
 

@@ -109,6 +109,14 @@ export default function PrivacyPolicy() {
             <p className="text-black/80 text-sm sm:text-base">
               {t.policies.cookiesDesc}
             </p>
+            {/* Opens the consent banner from public/analytics.js. */}
+            <button
+              type="button"
+              data-consent-open
+              className="mt-3 rounded-full border border-[#C9A66B] px-4 py-1.5 text-sm font-semibold text-[#8a6a2f] hover:bg-[#C9A66B]/10"
+            >
+              {t.policies.cookieSettings}
+            </button>
           </div>
 
           <div

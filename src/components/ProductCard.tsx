@@ -12,6 +12,7 @@ import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import { optimizeImage } from "@/lib/optimizeImage";
 import { isCloudinary, cloudinaryCardLoader } from "@/lib/cloudinaryLoader";
 import { DEFAULT_SIZE_KEY, SizeKey } from "@/lib/productSizes";
+import { trackItems } from "@/lib/analytics";
 
 interface ProductCardProps {
   product: Product;
@@ -134,6 +135,10 @@ export default function ProductCard({ product, animationDelay = 0, isFirstProduc
       quantity,
       price: finalPrice,
     };
+
+    trackItems("add_to_cart", [
+      { item_id: product.id, item_name: product.nameEn || product.name, item_variant: activeSize, item_category: product.category, price: finalPrice, quantity },
+    ]);
 
     const existingCart = localStorage.getItem("manajel-cart");
     const cart = existingCart ? JSON.parse(existingCart) : [];

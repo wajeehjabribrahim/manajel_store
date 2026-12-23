@@ -9,6 +9,7 @@ import { Product } from "@/constants/products";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useSession } from "next-auth/react";
 import { getProductSizeLabel, getProductSizeWeight } from "@/lib/productSizes";
+import { trackItems, type AnalyticsItem } from "@/lib/analytics";
 
 interface CartItem {
   id: string;
@@ -188,6 +189,17 @@ export default function Cart() {
       0
     );
   };
+
+  // Cart lines as GA4 items, at the prices the order will use.
+  const analyticsItems = (): AnalyticsItem[] =>
+    cartItems.map((item) => ({
+      item_id: item.id,
+      item_name: productMap[item.id]?.nameEn || productMap[item.id]?.name || item.name,
+      item_variant: item.size,
+      item_category: productMap[item.id]?.category,
+      price: getResolvedPrice(item),
+      quantity: item.quantity,
+    }));
 
   const getResolvedPrice = (item: CartItem) => {
     const product = productMap[item.id];
@@ -454,6 +466,9 @@ export default function Cart() {
           }
         }
 
+        // Before the cart is cleared: the purchase, keyed by order id so a
+        // reload can't count it twice in GA4.
+        trackItems("purchase", analyticsItems(), { transaction_id: newOrderId });
         setOrderId(newOrderId);
         setCartItems([]);
         localStorage.removeItem("manajel-cart");
@@ -477,6 +492,7 @@ export default function Cart() {
   };
 
   const handlePlaceOrder = () => {
+    trackItems("begin_checkout", analyticsItems());
     if (!isAuthenticated) {
       setShowGuestForm(true);
       // انتظر قليلاً ثم نزل الصفحة للنموذج
