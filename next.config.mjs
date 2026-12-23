@@ -36,8 +36,8 @@ const nextConfig = {
       // reads the locale from the URL path and renders that language, so each
       // URL is a distinct indexable page.
       beforeFiles: [
-        { source: "/ar", destination: "/landing/index.html" },
-        { source: "/en", destination: "/landing/index.html" },
+        { source: "/ar", destination: "/landing/ar.html" },
+        { source: "/en", destination: "/landing/en.html" },
         { source: "/ar/catalog", destination: "/catalog/index.html" },
         { source: "/en/catalog", destination: "/catalog/index.html" },
       ],
