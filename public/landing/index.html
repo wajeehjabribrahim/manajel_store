@@ -231,7 +231,11 @@
   #origin .stage{position:sticky;top:0;height:100svh;overflow:hidden;display:flex;align-items:center;background:var(--sand)}
   /* full-bleed wrap for this section so the copy hugs the actual screen edge (small gap) */
   #origin .wrap{width:100%;max-width:none;padding-inline:clamp(16px,2.5vw,40px)}
-  #origin .bg{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;opacity:0;transform:scale(1.02);will-change:transform,opacity}
+  /* Starts exactly full-bleed (the global img max-width:100% used to cap the
+     old 112% width, leaving a bare strip on one side — the left in RTL), then
+     zooms in as the visitor scrolls. Zoom anchored near the oil pour on the
+     left so it stays in frame. */
+  #origin .bg{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;opacity:0;transform:scale(1);transform-origin:25% 55%;will-change:transform,opacity}
   /* copy pinned to the RIGHT (physical) — the background image subject sits on the left */
   #origin .scrim{position:absolute;inset:0;background:linear-gradient(260deg,rgba(250,250,247,.985) 0%,rgba(250,250,247,.92) 30%,rgba(250,250,247,.55) 52%,rgba(250,250,247,.1) 70%,transparent 85%)}
   #origin .copy{position:relative;z-index:2;max-width:620px;margin-left:auto}
@@ -638,7 +642,9 @@
 
   // PURITY — pinned Ken Burns push
   if(hasGSAP&&!reduce){
-    gsap.to("#origin .bg",{scrollTrigger:{trigger:"#origin",start:"top top",end:"bottom bottom",scrub:true},scale:1.14,ease:"none"});
+    // Full-bleed at its true size (1) when the section fills the screen, then
+    // grows as the visitor keeps scrolling through the pinned stretch.
+    gsap.fromTo("#origin .bg",{scale:1},{scale:1.3,ease:"none",scrollTrigger:{trigger:"#origin",start:"top top",end:"bottom bottom",scrub:true}});
     gsap.fromTo("#origin .bg",{opacity:0},{opacity:1,scrollTrigger:{trigger:"#origin",start:"top 90%",end:"top 30%",scrub:true}});
   } else { const el=document.getElementById("originBg"); if(el) el.style.opacity=1; }
 
