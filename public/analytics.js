@@ -93,14 +93,14 @@
 
   var TEXT = {
     ar: {
-      body: "نستخدم Google Analytics لنفهم كيف يُستخدم الموقع ونحسّنه. ما بنشغّل ملفات تعريف الارتباط الخاصة بالتحليلات إلا إذا وافقت.",
+      body: "نستخدم ملفات تعريف الارتباط (الكوكيز) لتحسين تجربتك في الموقع وتحليل الزيارات. يمكنك قبولها أو رفضها.",
       more: "سياسة الخصوصية",
       accept: "موافق",
       decline: "رفض",
       label: "الموافقة على ملفات تعريف الارتباط",
     },
     en: {
-      body: "We use Google Analytics to understand how the site is used and improve it. Analytics cookies are only set if you accept.",
+      body: "We use cookies to improve your experience on our site and to analyze traffic. You can accept or decline them.",
       more: "Privacy policy",
       accept: "Accept",
       decline: "Decline",
