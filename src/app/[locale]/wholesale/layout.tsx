@@ -9,12 +9,12 @@ import {
 
 const META = {
   ar: {
-    title: "زيت زيتون فلسطيني بالجملة والتصدير",
+    title: "زيت زيتون ومنتجات فلسطينية بالجملة والتصدير",
     description:
       "مناجل شركة فلسطينية مسجلة من سلفيت، تورّد زيت الزيتون البكر الممتاز والمنتجات الفلسطينية بالجملة للمحلات والمطاعم والموزعين، مع إمكانية التصدير لأي دولة. تواصل معنا لعرض سعر.",
   },
   en: {
-    title: "Wholesale & Export Palestinian Olive Oil",
+    title: "Wholesale & Export Olive Oil and Palestinian Products",
     description:
       "Manajel is a registered Palestinian company from Salfit supplying extra virgin olive oil and Palestinian food products wholesale to shops, restaurants and distributors, with export to any country. Contact us for a quote.",
   },

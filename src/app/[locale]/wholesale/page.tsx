@@ -20,7 +20,7 @@ const WHATSAPP_NUMBER = CONTACT_INFO.phone.replace(/\D/g, "");
 const CONTENT = {
   ar: {
     eyebrow: "الجملة والتصدير",
-    h1: "زيت زيتون فلسطيني بالجملة والتصدير",
+    h1: "زيت زيتون ومنتجات فلسطينية بالجملة والتصدير",
     lead:
       "مناجل شركة فلسطينية مسجّلة من سلفيت. نورّد زيت الزيتون البكر الممتاز والمنتجات الفلسطينية التراثية بالجملة للمحلات والمطاعم والموزعين، ونصدّر لأي دولة في العالم.",
     ctaWhatsapp: "اطلب عرض سعر عبر واتساب",
@@ -83,7 +83,7 @@ const CONTENT = {
   },
   en: {
     eyebrow: "Wholesale & Export",
-    h1: "Wholesale & Export Palestinian Olive Oil",
+    h1: "Wholesale & Export Olive Oil and Palestinian Products",
     lead:
       "Manajel is a registered Palestinian company from Salfit. We supply extra virgin olive oil and traditional Palestinian products wholesale to shops, restaurants and distributors, and we export to any country in the world.",
     ctaWhatsapp: "Request a quote on WhatsApp",
