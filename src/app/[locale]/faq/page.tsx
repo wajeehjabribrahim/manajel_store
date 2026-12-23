@@ -82,15 +82,23 @@ export default function FAQ() {
               <div className={`faq-answer pb-5 px-4 sm:px-6 ${dir === 'rtl' ? 'text-right' : 'text-left'}`}>
                 <p className="border-t border-black/10 pt-4 text-sm sm:text-base text-black/75 leading-7">{faq.answer}</p>
                 {faq.wholesale ? (
-                  <a
-                    href={`/${language}/catalog`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="gold-button mt-3 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold"
-                  >
-                    <span aria-hidden="true">📘</span>
-                    {t.faq.wholesaleCatalog}
-                  </a>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <a
+                      href={`/${language}/wholesale`}
+                      className="gold-button inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold"
+                    >
+                      {t.faq.wholesalePage}
+                    </a>
+                    <a
+                      href={`/${language}/catalog`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-lg border border-[#C9A66B]/60 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-[#3E2F1C]"
+                    >
+                      <span aria-hidden="true">📘</span>
+                      {t.faq.wholesaleCatalog}
+                    </a>
+                  </div>
                 ) : null}
               </div>
             </details>

@@ -176,6 +176,11 @@ export default function Footer() {
                   {(t as any).footer.faq}
                 </Link>
               </li>
+              <li>
+                <Link href="/wholesale" className="hover:text-black transition-colors">
+                  {(t as any).footer.wholesale}
+                </Link>
+              </li>
             </ul>
           </div>
 
