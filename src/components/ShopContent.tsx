@@ -615,16 +615,33 @@ export default function ShopContent() {
       return;
     }
 
+    // No category in the URL: keep the current choice, but always map it onto
+    // the id of a category in the *current* list. The first render uses the
+    // static fallback categories (id "olive-oil"); once the real categories
+    // load from the API their ids differ, and an unmapped id left the products
+    // filtered correctly (matching is by name) while no button was highlighted.
+    // Default to Olive Oil, then to the first category.
     setSelectedCategory(
       (currentCategory) => {
-        if (currentCategory) {
-          return normalizeId(
-            currentCategory
+        const findCategory = (value: string) =>
+          categories.find((category) =>
+            matchesCategory(value, category)
           );
+
+        const fromCurrent = currentCategory
+          ? findCategory(currentCategory)
+          : undefined;
+
+        if (fromCurrent) {
+          return normalizeId(fromCurrent.id);
         }
 
+        const defaultCategory =
+          findCategory("olive-oil") ??
+          categories[0];
+
         return normalizeId(
-          categories[0]?.id
+          defaultCategory?.id
         );
       }
     );
