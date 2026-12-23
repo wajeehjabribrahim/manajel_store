@@ -93,14 +93,14 @@
 
   var TEXT = {
     ar: {
-      body: "نستخدم ملفات تعريف الارتباط (الكوكيز) لتحسين تجربتك في الموقع وتحليل الزيارات. يمكنك قبولها أو رفضها.",
+      body: "نستخدم ملفات تعريف الارتباط لتحسين تجربة تسوقك في مناجل. يمكنك قبولها أو رفضها.",
       more: "سياسة الخصوصية",
       accept: "موافق",
       decline: "رفض",
       label: "الموافقة على ملفات تعريف الارتباط",
     },
     en: {
-      body: "We use cookies to improve your experience on our site and to analyze traffic. You can accept or decline them.",
+      body: "We use cookies to improve your shopping experience at Manajel. You can accept or decline them.",
       more: "Privacy policy",
       accept: "Accept",
       decline: "Decline",

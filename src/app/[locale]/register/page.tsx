@@ -7,6 +7,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import Link from "@/components/LocaleLink";
 import { signIn } from "next-auth/react";
 import { PASSWORD_RULES } from "@/lib/passwordPolicy";
+import { track } from "@/lib/analytics";
 
 export default function RegisterPage() {
   const { t, dir } = useLanguage();
@@ -42,6 +43,7 @@ export default function RegisterPage() {
     });
 
     if (res.ok) {
+      track("sign_up", { method: "email" });
       setSuccess(t("auth.successRegister"));
       await signIn("credentials", {
         redirect: false,

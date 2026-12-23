@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useLocaleRouter } from "@/hooks/useLocaleRouter";
 import { useLanguage } from "@/contexts/LanguageContext";
 import Link from "@/components/LocaleLink";
+import { track } from "@/lib/analytics";
 
 export default function LoginPageClient() {
   const { t, dir, language } = useLanguage();
@@ -40,6 +41,7 @@ export default function LoginPageClient() {
     });
 
     if (result?.ok) {
+      track("login", { method: "email" });
       router.push(callbackUrl);
       return;
     }

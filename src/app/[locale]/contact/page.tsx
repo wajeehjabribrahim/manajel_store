@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { translations } from "@/constants/translations";
+import { track } from "@/lib/analytics";
 
 interface FormData {
   name: string;
@@ -96,6 +97,8 @@ export default function Contact() {
         return;
       }
 
+      // A message sent from the contact form is a lead (often a wholesale ask).
+      track("generate_lead", { method: "contact_form", lead_source: "contact_page" });
       setSubmitted(true);
       setFormData({ name: "", email: "", phone: "", subject: "", message: "" });
       
