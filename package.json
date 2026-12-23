@@ -3,12 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "npm run landing:locales && next dev",
-    "build": "npm run landing:locales && prisma generate && next build",
+    "dev": "npm run landing:locales && npm run catalog:locales && next dev",
+    "build": "npm run landing:locales && npm run catalog:locales && prisma generate && next build",
     "postinstall": "prisma generate",
     "start": "next start",
     "lint": "eslint",
-    "landing:locales": "node tools/build-landing-locales.mjs"
+    "landing:locales": "node tools/build-landing-locales.mjs",
+    "catalog:locales": "node tools/build-catalog-locales.mjs"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^1.6.0",
